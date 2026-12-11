@@ -91,7 +91,7 @@ aside{display:flex;flex-direction:column;min-height:0;background:var(--surface)}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
 table{border-collapse:collapse;width:100%;font-size:12.5px;table-layout:fixed}
 th:nth-child(2){width:104px}th:nth-child(3){width:62px}th:nth-child(4){width:54px}th:nth-child(5){width:52px}th:nth-child(6){width:52px}th:nth-child(7){width:60px}th:nth-child(8){width:58px}th:nth-child(9){width:56px}th:nth-child(10){width:68px}th:nth-child(11){width:72px}th:nth-child(12){width:44px}
-#p-topics table{min-width:920px}
+#p-topics table,#p-interests table{min-width:920px}
 .mixbar{display:flex;gap:2px;height:8px;margin:6px 0 4px}.mixbar i{display:block;border-radius:2px;min-width:1px}.mixbar i:nth-child(1){background:var(--steady)}.mixbar i:nth-child(2){background:var(--ink2)}.mixbar i:nth-child(3){background:var(--accent)}
 th{position:sticky;top:-12px;background:var(--surface);text-align:right;font-weight:500;color:var(--ink2);padding:4px 4px;border-bottom:1px solid var(--line2);white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
@@ -104,14 +104,7 @@ td.name{display:flex;gap:7px;align-items:baseline}
 td.name .dot{transform:translateY(-1px)}
 td.name>span{flex:1;min-width:0}
 .topic-interest{width:15px;height:15px;flex:none;margin:0 0 0 auto;accent-color:var(--accent);cursor:pointer}
-.interest-heading{display:flex;align-items:baseline;gap:10px}
-.interest-heading h2{flex:1;margin-bottom:0}
-.interest-heading label{display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer}
-.interest-heading .topic-interest{margin:0}
-.interest-topic{cursor:pointer}
-.interest-topic:hover{background:var(--wash)}
-.interest-title{border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
-#areaSel{border:1px solid var(--line2);background:var(--surface);border-radius:7px;padding:3px 6px;margin-bottom:8px;max-width:100%}
+#areaSel,#interestAreaSel{border:1px solid var(--line2);background:var(--surface);border-radius:7px;padding:3px 6px;margin-bottom:8px;max-width:100%}
 .card{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:var(--surface)}
 .card h2{font:600 16px/1.25 var(--cond);margin:0 0 4px;text-wrap:balance}
 .card .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--ink2);font-size:12px;margin-bottom:8px}
@@ -216,8 +209,13 @@ ul.papers a.t:hover{text-decoration:underline}
   </div>
   <div class="pane" id="p-papers"><div id="selcard"></div><div class="listhead"><span id="count"></span><select id="psort" aria-label="Sort papers"><option value="aw">Awards first</option><option value="nov">Most novel first</option><option value="lift">Most 2026-concentrated first</option><option value="crowd">Most crowded first</option></select></div><ul class="papers" id="plist"></ul><button class="more" id="more" hidden>Show more</button></div>
   <div class="pane" id="p-interests">
-    <p class="hint">Your saved topics. Click a topic to open its papers and highlight it on the map. Uncheck a topic to remove it. Selections are saved in this browser.</p>
-    <div id="interests"></div>
+    <p class="hint" id="interestScores"></p>
+    <p class="hint">Your saved topics, with the same metrics as Topics. Click a row to open its papers and highlight it on the map. Uncheck a topic to remove it. Selections are saved in this browser.</p>
+    <div id="interests">
+      <select id="interestAreaSel" aria-label="Filter saved topics by area"></select>
+      <table id="interestsTable" hidden><thead></thead><tbody id="interestsBody"></tbody></table>
+      <div id="interestsEmpty"></div>
+    </div>
   </div>
   <div class="pane" id="p-method"><div class="prose">
     <h3>What the map shows</h3>
@@ -259,7 +257,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const CL={hot:'Hot and crowding',emerging:'Emerging',cooling:'Cooling',steady:'Steady'},CV={hot:'--hot',emerging:'--emg',cooling:'--cool',steady:'--steady'};
 const ST=['Poster','Spotlight','Oral'],TR=['Main track','Evaluations & Datasets','Position'];
 let P=[],T=[],META={},POCK=[],TERMS=[],vis,order=[];
-const S={view:'map',color:'cls',signal:'all',awards:false,q:'',sel:null,tab:'topics',sort:'g',dir:-1,area:-1,psort:'aw',wfilter:'all',wsort:'growth',wdir:-1,tsort:'z',tdir:-1,limit:100,paper:-1};
+const S={view:'map',color:'cls',signal:'all',awards:false,q:'',sel:null,tab:'topics',sort:'g',dir:-1,area:-1,isort:'g',idir:-1,iarea:-1,psort:'aw',wfilter:'all',wsort:'growth',wdir:-1,tsort:'z',tdir:-1,limit:100,paper:-1};
 const INTERESTS_KEY='neurips-topic-map:interests:2026';
 function loadInterests(){try{const ids=JSON.parse(localStorage.getItem(INTERESTS_KEY)||'[]');return new Set(Array.isArray(ids)?ids.filter(id=>Number.isInteger(id)&&id>=0):[]);}catch{return new Set();}}
 const interests=loadInterests();
@@ -341,14 +339,17 @@ function legend(){const L=$('#legend');let h='';L.classList.toggle('land',S.view
 const fmtx=g=>(g>=10?g.toFixed(0):g.toFixed(2))+'×',pc=v=>Math.round(v*100)+'%';
 function spark(t){const s=t.n.map((n,i)=>n/META.n[2023+i]),mx=Math.max(...s,1e-9),pts=s.map((v,i)=>[3+i*13,17-v/mx*14]);
   return `<svg width="46" height="20" viewBox="0 0 46 20" aria-hidden="true"><polyline fill="none" stroke="var(--ink2)" stroke-width="1.4" points="${pts.map(p=>p.join(',')).join(' ')}"/><circle cx="${pts[3][0]}" cy="${pts[3][1]}" r="2.4" fill="var(--ink)"/></svg>`;}
-function renderTopics(){const k=S.sort,val=t=>k==='label'?t.label:k==='n26'?t.n[3]:t[k];
-  const rows=T.filter(t=>S.area<0||t.area===S.area).sort((a,b)=>k==='label'?a.label.localeCompare(b.label)*-S.dir:(val(a)-val(b))*S.dir);
+function renderTopicTable(pane,topics,k,dir){const val=t=>k==='label'?t.label:k==='n26'?t.n[3]:t[k];
+  const rows=topics.slice().sort((a,b)=>k==='label'?a.label.localeCompare(b.label)*-dir:(val(a)-val(b))*dir);
   const selT=S.sel&&S.sel.type==='topic'?S.sel.id:-1;
-  $('#tbody').innerHTML=rows.map(t=>`<tr data-id="${t.id}" tabindex="0" class="${t.id===selT?'sel':''}"><td class="name"><i class="dot" style="background:var(${CV[t.cls]})" title="${CL[t.cls]}"></i><span>${esc(t.label)}</span><input class="topic-interest" type="checkbox" data-interest="${t.id}" ${interests.has(t.id)?'checked':''} aria-label="Save ${esc(t.label)} to Interests" title="${interests.has(t.id)?'Remove from Interests':'Save to Interests'}"></td><td>${t.n[3]}</td><td>${t.share.toFixed(2)}%</td><td>${fmtx(t.g)}</td><td>${spark(t)}</td><td>${Math.round(t.nov)}</td><td>${Math.round(t.crowd)}</td><td>${pc(t.indau)}</td><td>${pc(t.front)}</td><td>${t.spot}</td><td>${(t.spotshare*100).toFixed(1)}%</td><td>${t.oral}</td></tr>`).join('');
-  $$('th button').forEach(b=>b.dataset.on=b.dataset.k===k?1:0);}
-function renderInterests(){const topics=[...interests].map(id=>T.find(t=>t.id===id)).filter(Boolean);
+  $(pane+' tbody').innerHTML=rows.map(t=>`<tr data-id="${t.id}" tabindex="0" class="${t.id===selT?'sel':''}"><td class="name"><i class="dot" style="background:var(${CV[t.cls]})" title="${CL[t.cls]}"></i><span>${esc(t.label)}</span><input class="topic-interest" type="checkbox" data-interest="${t.id}" ${interests.has(t.id)?'checked':''} aria-label="Save ${esc(t.label)} to Interests" title="${interests.has(t.id)?'Remove from Interests':'Save to Interests'}"></td><td>${t.n[3]}</td><td>${t.share.toFixed(2)}%</td><td>${fmtx(t.g)}</td><td>${spark(t)}</td><td>${Math.round(t.nov)}</td><td>${Math.round(t.crowd)}</td><td>${pc(t.indau)}</td><td>${pc(t.front)}</td><td>${t.spot}</td><td>${(t.spotshare*100).toFixed(1)}%</td><td>${t.oral}</td></tr>`).join('');
+  $$(pane+' th button').forEach(b=>b.dataset.on=b.dataset.k===k?1:0);}
+function renderTopics(){renderTopicTable('#p-topics',T.filter(t=>S.area<0||t.area===S.area),S.sort,S.dir);}
+function renderInterests(){const topics=T.filter(t=>interests.has(t.id)),rows=topics.filter(t=>S.iarea<0||t.area===S.iarea);
   $('#interestsTab').textContent=topics.length?`Interests (${topics.length})`:'Interests';
-  $('#interests').innerHTML=topics.map(t=>`<article class="card interest-topic" data-explore-topic="${t.id}"><div class="interest-heading"><h2><button class="interest-title" aria-label="Explore papers for ${esc(t.label)}"><i class="dot" style="background:var(${CV[t.cls]})"></i> ${esc(t.label)}</button></h2><label><input class="topic-interest" type="checkbox" data-interest="${t.id}" checked aria-label="Save ${esc(t.label)} to Interests" title="Remove from Interests">Saved</label></div><p class="small">${t.n[3]} papers in 2026 · ${t.share.toFixed(2)}% of all papers · ${fmtx(t.g)} share change</p><p class="small">Novelty ${Math.round(t.nov)} · Crowding ${Math.round(t.crowd)}</p><p class="small">${t.terms.map(esc).join(', ')}</p></article>`).join('')||'<p class="hint">No saved topics yet. Check the box beside a topic name in Topics to add it here.</p><button class="more" id="browseTopics">Browse topics</button>';}
+  renderTopicTable('#p-interests',rows,S.isort,S.idir);
+  $('#interestsTable').hidden=rows.length===0;
+  $('#interestsEmpty').innerHTML=rows.length?'':topics.length?'<p class="hint">No saved topics in this area. Choose All areas to see your other saved topics.</p>':'<p class="hint">No saved topics yet. Check the box beside a topic name in Topics to add it here.</p><button class="more" id="browseTopics">Browse topics</button>';}
 function setInterest(id,saved){if(!T.some(t=>t.id===id))return;
   if(saved)interests.add(id);else interests.delete(id);
   try{localStorage.setItem(INTERESTS_KEY,JSON.stringify([...interests]));}catch{}
@@ -402,6 +403,8 @@ function select(sel,goto=true){S.sel=sel;S.limit=100;if(!sel)S.paper=-1;update()
 function focusTopic(id){const t=T[id];if(S.view!=='map')return;V.k=Math.max(V.k,2.6);V.tx=W/2-(ox+t.cx*s0)*V.k;V.ty=H/2-(oy+t.cy*s0)*V.k;}
 const selTopic=(id,focus)=>{if(focus)focusTopic(id);select({type:'topic',id});};
 // ---- interaction
+$('#interestsTable thead').innerHTML=$('#p-topics thead').innerHTML;
+$('#interestScores').innerHTML=$('#p-topics .hint').innerHTML;
 function seg(id,key,after){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;$$(id+' button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(after)after();S.limit=100;update();});}
 seg('#viewSeg','view',()=>{$('#colorGrp').style.visibility=S.view==='map'?'visible':'hidden';$('#zoom').style.display=S.view==='map'?'flex':'none';cv.style.cursor=S.view==='map'?'grab':'default';});
 seg('#colorSeg','color');seg('#sigSeg','signal');seg('#waveSeg','wfilter');
@@ -412,8 +415,11 @@ $('#tbody').addEventListener('click',e=>{if(e.target.closest('[data-interest]'))
 $('#tbody').addEventListener('keydown',e=>{if(e.target.closest('[data-interest]'))return;if(e.key==='Enter'){const r=e.target.closest('tr');if(r)selTopic(+r.dataset.id,true);}});
 $('#tbody').addEventListener('change',changeInterest);
 $('#interests').addEventListener('change',changeInterest);
-$('#interests').addEventListener('click',e=>{if(e.target.closest('label,input'))return;if(e.target.closest('#browseTopics')){setTab('topics');return;}const topic=e.target.closest('[data-explore-topic]');if(topic)selTopic(+topic.dataset.exploreTopic,true);});
-$('thead').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.sort===b.dataset.k)S.dir=-S.dir;else{S.sort=b.dataset.k;S.dir=-1;}renderTopics();});
+$('#interests').addEventListener('click',e=>{if(e.target.closest('[data-interest]'))return;if(e.target.closest('#browseTopics')){setTab('topics');return;}const row=e.target.closest('tr[data-id]');if(row)selTopic(+row.dataset.id,true);});
+$('#interestsBody').addEventListener('keydown',e=>{if(e.target.closest('[data-interest]'))return;if(e.key==='Enter'){const row=e.target.closest('tr[data-id]');if(row)selTopic(+row.dataset.id,true);}});
+$('#interestsTable thead').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.isort===b.dataset.k)S.idir=-S.idir;else{S.isort=b.dataset.k;S.idir=-1;}renderInterests();});
+$('#interestAreaSel').addEventListener('change',e=>{S.iarea=+e.target.value;renderInterests();});
+$('#p-topics thead').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.sort===b.dataset.k)S.dir=-S.dir;else{S.sort=b.dataset.k;S.dir=-1;}renderTopics();});
 $('#areaSel').addEventListener('change',e=>{S.area=+e.target.value;renderTopics();draw();});
 $('#waves').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select({type:'pocket',id:+b.dataset.id});});
 $('#waveSort').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;if(S.wsort===b.dataset.k)S.wdir=-S.wdir;else{S.wsort=b.dataset.k;S.wdir=-1;}renderWaves();});
@@ -455,6 +461,7 @@ Promise.all([get('papers.json'),get('topics.json'),get('extras.json')]).then(([p
   const rank={steady:0,cooling:1,hot:2,emerging:3};order=P.map((_,i)=>i).sort((a,b)=>(rank[T[P[a][2]].cls]-rank[T[P[b][2]].cls])||(P[a][3]-P[b][3]));
   META.areaPos=META.areas.map((name,i)=>{const ts=T.filter(t=>t.area===i),w=ts.reduce((s,t)=>s+t.n[3],0);return {name,x:ts.reduce((s,t)=>s+t.cx*t.n[3],0)/w,y:ts.reduce((s,t)=>s+t.cy*t.n[3],0)/w};});
   $('#areaSel').innerHTML='<option value="-1">All areas</option>'+META.areas.map((a,i)=>`<option value="${i}">${esc(a)}</option>`).join('');
+  $('#interestAreaSel').innerHTML=$('#areaSel').innerHTML;
   const n=P.length,main=META.sample_main_2026;
   $('#sub').innerHTML=`<b>${n.toLocaleString()} accepted papers</b> in 150 topics, compared with NeurIPS 2023–25. Coverage: ${main.toLocaleString()} of ${META.official_main_2026.toLocaleString()} main-track papers (${Math.round(main/META.official_main_2026*100)}%) plus ${(n-main).toLocaleString()} Evaluations & Datasets and Position papers.`;
   $('#cov').innerHTML=`The paper list comes from the public papercopilot/paperlists mirror of the NeurIPS site, read on 11 December 2026. It holds ${main.toLocaleString()} of the ${META.official_main_2026.toLocaleString()} main-track papers the program chairs report (${Math.round(main/META.official_main_2026*100)}%), plus ${(n-main).toLocaleString()} Evaluations & Datasets and Position papers. The missing papers are scattered through the listing, not one block, so topic shares should be close, but every count here is a count within this sample. Earlier years are complete: ${META.n[2023].toLocaleString()} (2023), ${META.n[2024].toLocaleString()} (2024) and ${META.n[2025].toLocaleString()} (2025) accepted papers.`;

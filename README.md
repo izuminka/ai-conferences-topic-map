@@ -17,7 +17,7 @@ python -m http.server 8000
 
 Then open http://localhost:8000. The page loads two fonts from Google Fonts; without a connection it falls back to system fonts.
 
-Check the box beside a topic name to save it to **Interests**. Selections are saved in your browser; click a topic in that tab to open its papers and highlight them on the map.
+Check the box beside a topic name to save it to **Interests**. That tab uses the same sortable metrics table and area filter as Topics. Selections are saved in your browser; click a topic row to open its papers and highlight them on the map.
 
 ## Host it online
 
