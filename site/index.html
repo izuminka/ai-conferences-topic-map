@@ -108,6 +108,9 @@ td.name>span{flex:1;min-width:0}
 .interest-heading h2{flex:1;margin-bottom:0}
 .interest-heading label{display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer}
 .interest-heading .topic-interest{margin:0}
+.interest-topic{cursor:pointer}
+.interest-topic:hover{background:var(--wash)}
+.interest-title{border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
 #areaSel{border:1px solid var(--line2);background:var(--surface);border-radius:7px;padding:3px 6px;margin-bottom:8px;max-width:100%}
 .card{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:var(--surface)}
 .card h2{font:600 16px/1.25 var(--cond);margin:0 0 4px;text-wrap:balance}
@@ -213,7 +216,7 @@ ul.papers a.t:hover{text-decoration:underline}
   </div>
   <div class="pane" id="p-papers"><div id="selcard"></div><div class="listhead"><span id="count"></span><select id="psort" aria-label="Sort papers"><option value="aw">Awards first</option><option value="nov">Most novel first</option><option value="lift">Most 2026-concentrated first</option><option value="crowd">Most crowded first</option></select></div><ul class="papers" id="plist"></ul><button class="more" id="more" hidden>Show more</button></div>
   <div class="pane" id="p-interests">
-    <p class="hint">Your saved topics. Explore a topic to see its papers and highlight it on the map. Uncheck a topic to remove it. Selections are saved in this browser.</p>
+    <p class="hint">Your saved topics. Click a topic to open its papers and highlight it on the map. Uncheck a topic to remove it. Selections are saved in this browser.</p>
     <div id="interests"></div>
   </div>
   <div class="pane" id="p-method"><div class="prose">
@@ -345,7 +348,7 @@ function renderTopics(){const k=S.sort,val=t=>k==='label'?t.label:k==='n26'?t.n[
   $$('th button').forEach(b=>b.dataset.on=b.dataset.k===k?1:0);}
 function renderInterests(){const topics=[...interests].map(id=>T.find(t=>t.id===id)).filter(Boolean);
   $('#interestsTab').textContent=topics.length?`Interests (${topics.length})`:'Interests';
-  $('#interests').innerHTML=topics.map(t=>`<article class="card"><div class="interest-heading"><h2><i class="dot" style="background:var(${CV[t.cls]})"></i> ${esc(t.label)}</h2><label><input class="topic-interest" type="checkbox" data-interest="${t.id}" checked aria-label="Save ${esc(t.label)} to Interests" title="Remove from Interests">Saved</label></div><p class="small">${t.n[3]} papers in 2026 · ${t.share.toFixed(2)}% of all papers · ${fmtx(t.g)} share change</p><p class="small">Novelty ${Math.round(t.nov)} · Crowding ${Math.round(t.crowd)}</p><p class="small">${t.terms.map(esc).join(', ')}</p><button class="more" data-explore-topic="${t.id}">Explore papers</button></article>`).join('')||'<p class="hint">No saved topics yet. Check the box beside a topic name in Topics to add it here.</p><button class="more" id="browseTopics">Browse topics</button>';}
+  $('#interests').innerHTML=topics.map(t=>`<article class="card interest-topic" data-explore-topic="${t.id}"><div class="interest-heading"><h2><button class="interest-title" aria-label="Explore papers for ${esc(t.label)}"><i class="dot" style="background:var(${CV[t.cls]})"></i> ${esc(t.label)}</button></h2><label><input class="topic-interest" type="checkbox" data-interest="${t.id}" checked aria-label="Save ${esc(t.label)} to Interests" title="Remove from Interests">Saved</label></div><p class="small">${t.n[3]} papers in 2026 · ${t.share.toFixed(2)}% of all papers · ${fmtx(t.g)} share change</p><p class="small">Novelty ${Math.round(t.nov)} · Crowding ${Math.round(t.crowd)}</p><p class="small">${t.terms.map(esc).join(', ')}</p></article>`).join('')||'<p class="hint">No saved topics yet. Check the box beside a topic name in Topics to add it here.</p><button class="more" id="browseTopics">Browse topics</button>';}
 function setInterest(id,saved){if(!T.some(t=>t.id===id))return;
   if(saved)interests.add(id);else interests.delete(id);
   try{localStorage.setItem(INTERESTS_KEY,JSON.stringify([...interests]));}catch{}
@@ -409,7 +412,7 @@ $('#tbody').addEventListener('click',e=>{if(e.target.closest('[data-interest]'))
 $('#tbody').addEventListener('keydown',e=>{if(e.target.closest('[data-interest]'))return;if(e.key==='Enter'){const r=e.target.closest('tr');if(r)selTopic(+r.dataset.id,true);}});
 $('#tbody').addEventListener('change',changeInterest);
 $('#interests').addEventListener('change',changeInterest);
-$('#interests').addEventListener('click',e=>{if(e.target.closest('#browseTopics')){setTab('topics');return;}const button=e.target.closest('[data-explore-topic]');if(button)selTopic(+button.dataset.exploreTopic,true);});
+$('#interests').addEventListener('click',e=>{if(e.target.closest('label,input'))return;if(e.target.closest('#browseTopics')){setTab('topics');return;}const topic=e.target.closest('[data-explore-topic]');if(topic)selTopic(+topic.dataset.exploreTopic,true);});
 $('thead').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.sort===b.dataset.k)S.dir=-S.dir;else{S.sort=b.dataset.k;S.dir=-1;}renderTopics();});
 $('#areaSel').addEventListener('change',e=>{S.area=+e.target.value;renderTopics();draw();});
 $('#waves').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select({type:'pocket',id:+b.dataset.id});});
