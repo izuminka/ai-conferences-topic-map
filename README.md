@@ -75,6 +75,7 @@ most distinctive terms and all sit in one area. Results can differ between versi
 - **Novelty**: mean cosine distance to the 10 nearest 2023–25 papers, as a percentile among 2026 papers.
 - **Crowding**: mean cosine similarity to the 10 nearest 2026 papers, as a percentile.
 - **2026 concentration**: share of 2026 papers among the 40 nearest neighbours, divided by the expected share.
+- **New waves**: cluster all four years together within each topic using average-linkage cosine clustering (distance threshold 0.62). Keep clusters with at least 6 papers in 2026 that have either no earlier papers (**New**) or at least 1.5× their pooled 2023–25 share with a two-proportion z-score ≥ 2 (**Growing**). The panel shows counts for each year and filters for both types. “New” means absent from the earlier NeurIPS sample.
 - **Industry share of authors**: fraction of a paper's authors listing a company, by keyword rules in `build_map.py`.
 - **Frontier labs**: share of papers with at least one author from a shortlist of industry labs (`FRONTIER`) or universities (`FRONTIER_ACADEMIC`) in `build_map.py`. Both lists are editorial; edit them and rebuild.
 

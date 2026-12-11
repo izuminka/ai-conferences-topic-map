@@ -31,7 +31,9 @@ YEARS = [2023, 2024, 2025, 2026]
 NEW = 2026
 OFFICIAL_MAIN_2026 = 7899   # main-track acceptances reported by the program chairs, 4 Dec 2026
 KNN_LIFT = 40               # neighbours used for the "2026 concentration" signal
-WAVE_SHARE = 0.65           # a "new wave" paper has at least this share of 2026 neighbours
+WAVE_MIN_PAPERS = 6
+WAVE_MIN_GROWTH = 1.5       # share of 2026 papers / share of pooled 2023-25 papers
+WAVE_MIN_Z = 2.0
 
 
 # ----------------------------------------------------------------------------- data
@@ -109,6 +111,44 @@ def reuse_assignments(df, E, path, k):
         idx = NearestNeighbors(n_neighbors=5, metric="cosine").fit(E[known]).kneighbors(E[miss], return_distance=False)
         x[miss], y[miss] = x[known][idx].mean(1), y[known][idx].mean(1)
     return topic.astype(int), x, y
+
+
+# ----------------------------------------------------------------------------- new and growing clusters
+def wave_change(counts, totals):
+    """Classify a cluster using its counts in the same text space across all years."""
+    current, earlier = counts[-1], sum(counts[:-1])
+    if current < WAVE_MIN_PAPERS:
+        return None
+    if earlier == 0:
+        return dict(trend="new", growth=None, z=None)
+    current_N, earlier_N = totals[-1], sum(totals[:-1])
+    growth = (current / current_N) / (earlier / earlier_N)
+    pooled = (current + earlier) / (current_N + earlier_N)
+    variance = pooled * (1 - pooled) * (1 / current_N + 1 / earlier_N)
+    z = (current / current_N - earlier / earlier_N) / math.sqrt(max(variance, 1e-18))
+    if growth < WAVE_MIN_GROWTH or z < WAVE_MIN_Z:
+        return None
+    return dict(trend="growing", growth=round(growth, 2), z=round(z, 2))
+
+
+def find_waves(E, years, topic, totals):
+    """Cluster all years within each topic, then retain new or growing subclusters."""
+    waves = []
+    totals = [totals[y] for y in YEARS]
+    for t in np.unique(topic):
+        rows = np.flatnonzero(topic == t)
+        if len(rows) < WAVE_MIN_PAPERS or np.sum(years[rows] == NEW) < WAVE_MIN_PAPERS:
+            continue
+        labels = AgglomerativeClustering(n_clusters=None, distance_threshold=0.62,
+                                         metric="cosine", linkage="average").fit_predict(E[rows])
+        for gid in np.unique(labels):
+            members = rows[labels == gid]
+            counts = [int(np.sum(years[members] == y)) for y in YEARS]
+            change = wave_change(counts, totals)
+            if change:
+                waves.append(dict(rows=members[years[members] == NEW], n_by_year=counts,
+                                  topic=int(t), **change))
+    return waves
 
 
 # ----------------------------------------------------------------------------- institutions
@@ -308,21 +348,20 @@ def main():
     counts = collections.Counter(t["cls"] for t in topics)
     print("topic status:", dict(counts))
 
-    # ---- new waves: groups of papers in neighbourhoods dominated by 2026 work
+    # ---- new waves: comparable subclusters across all four years
     rows_new = np.where(new)[0]
     Xn = X[rows_new]
-    wave = np.where(share_new >= WAVE_SHARE)[0]
-    grp = AgglomerativeClustering(n_clusters=None, distance_threshold=0.62, metric="cosine", linkage="average").fit(En[wave])
-    sizes = pd.Series(grp.labels_).value_counts()
+    new_index = np.full(len(df), -1, dtype=int)
+    new_index[rows_new] = np.arange(len(d))
     try:
         hand = json.loads((args.labels / "pocket_labels.json").read_text(encoding="utf-8"))
     except FileNotFoundError:
         hand = {}
     pockets = []
-    for gid in sizes[sizes >= 6].index:
-        members = wave[grp.labels_ == gid]
+    for wave in find_waves(E, yr, topic, N):
+        members = new_index[wave.pop("rows")]
         terms = top_terms(Xn, members, gmean, topical, 6)
-        pockets.append(dict(members=members, n=len(members), terms=terms, topic=int(d.topic.iloc[members].mode()[0]),
+        pockets.append(dict(members=members, n=len(members), terms=terms, **wave,
                             ninst=len({a for L in d.insts.iloc[members] for a in L}), hl=int((d.status.iloc[members] != "Poster").sum()),
                             label=hand.get("|".join(terms[:3]), ", ".join(terms[:3]))))
     pockets.sort(key=lambda p: -p["n"])
@@ -389,6 +428,7 @@ def main():
                 overall=dict(hl=int((d.status != "Poster").sum()), oral=int((d.status == "Oral").sum()), spot=int((d.status == "Spotlight").sum()),
                              front=round(float(d.front.mean()), 3), fsplit=[round(float(d.front_ind.mean()), 3), round(float(d.front_aca.mean()), 3)], indau=round(float(k.indfrac.mean()), 3), split=mix_of(k.mix)))
     extras = [meta] + [dict(kind="pocket", id=i, label=p["label"], n=p["n"], ninst=p["ninst"], hl=p["hl"], topic=p["topic"], terms=p["terms"],
+                            n_by_year=p["n_by_year"], trend=p["trend"], growth=p["growth"], z=p["z"],
                             cx=int(np.median(XY[p["members"], 0])), cy=int(np.median(XY[p["members"], 1]))) for i, p in enumerate(pockets)] + terms
     write_lines(args.out / "extras.json", extras)
     print(f"wrote {len(papers)} papers, {len(topics)} topics, {len(pockets)} new waves, {len(terms)} rising terms to {args.out}")
