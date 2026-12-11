@@ -181,6 +181,12 @@ ul.papers a.t:hover{text-decoration:underline}
     <div class="seg" id="waveSeg" role="group" aria-label="Filter new waves" style="margin-bottom:10px">
       <button data-v="all" aria-pressed="true">All</button><button data-v="new" aria-pressed="false">New</button><button data-v="growing" aria-pressed="false">Growing</button>
     </div>
+    <div class="termsort" id="waveSort" role="group" aria-label="Sort new waves">
+      <span>Sort by</span>
+      <button data-k="growth" data-label="Growth ×" aria-pressed="true" title="Growth in paper share compared with 2023–25">Growth × ↓</button>
+      <button data-k="n" data-label="Papers (2026)" aria-pressed="false" title="Number of papers in 2026">Papers (2026)</button>
+    </div>
+    <p class="hint">Click the active sort again to reverse the order. When sorting by growth, new clusters have no earlier baseline and appear last, ordered by paper count.</p>
     <div id="waves"></div>
   </div>
   <div class="pane" id="p-terms">
@@ -238,7 +244,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const CL={hot:'Hot and crowding',emerging:'Emerging',cooling:'Cooling',steady:'Steady'},CV={hot:'--hot',emerging:'--emg',cooling:'--cool',steady:'--steady'};
 const ST=['Poster','Spotlight','Oral'],TR=['Main track','Evaluations & Datasets','Position'];
 let P=[],T=[],META={},POCK=[],TERMS=[],vis,order=[];
-const S={view:'map',color:'cls',signal:'all',awards:false,q:'',sel:null,tab:'topics',sort:'g',dir:-1,area:-1,psort:'aw',wfilter:'all',tsort:'z',tdir:-1,limit:100,paper:-1};
+const S={view:'map',color:'cls',signal:'all',awards:false,q:'',sel:null,tab:'topics',sort:'g',dir:-1,area:-1,psort:'aw',wfilter:'all',wsort:'growth',wdir:-1,tsort:'z',tdir:-1,limit:100,paper:-1};
 const V={k:1,tx:0,ty:0};
 const cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage'),tip=$('#tip');
 let W=0,H=0,dpr=1,s0=1,ox=0,oy=0,labelBoxes=[],bubbles=[],C={};
@@ -348,7 +354,15 @@ function waveSummary(p){if(!p.n_by_year)return 'Rebuild the data to see yearly c
   const change=p.trend==='new'?'New: no matching papers in the 2023–25 sample':`Growing: ${p.growth.toFixed(2)}× the 2023–25 share`;
   return `<strong>${change}</strong><br>${p.n_by_year.map((n,i)=>`${2023+i}: ${n}`).join(' · ')}`;}
 function renderWaves(){const sel=S.sel&&S.sel.type==='pocket'?S.sel.id:-1;
-  const waves=POCK.filter(p=>S.wfilter==='all'||p.trend===S.wfilter);
+  $$('#waveSort button').forEach(b=>{const active=b.dataset.k===S.wsort;b.setAttribute('aria-pressed',active);b.textContent=b.dataset.label+(active?(S.wdir===-1?' ↓':' ↑'):'');b.setAttribute('aria-label',b.dataset.label+(active?`, ${S.wdir===-1?'descending':'ascending'}; click to reverse order`:'; sort highest first'));});
+  const waves=POCK.filter(p=>S.wfilter==='all'||p.trend===S.wfilter).sort((a,b)=>{
+    if(S.wsort==='growth'){
+      const missingA=!Number.isFinite(a.growth),missingB=!Number.isFinite(b.growth);
+      if(missingA||missingB)return Number(missingA)-Number(missingB)||b.n-a.n||a.id-b.id;
+      return S.wdir*(a.growth-b.growth)||b.n-a.n||a.id-b.id;
+    }
+    return S.wdir*(a.n-b.n)||a.id-b.id;
+  });
   $('#waves').innerHTML=waves.map(p=>`<button class="item ${p.id===sel?'sel':''}" data-id="${p.id}"><b>${esc(p.label)}</b><span>${waveSummary(p)}<br>${p.n} papers in 2026 · ${p.ninst} institutions · in ${esc(short(T[p.topic].label))}</span></button>`).join('')||'<p class="hint">No clusters match this filter.</p>';}
 function renderTerms(){const sel=S.sel&&S.sel.type==='term'?S.sel.id:-1;
   $$('#termSort button').forEach(b=>{const active=b.dataset.k===S.tsort;b.setAttribute('aria-pressed',active);b.textContent=b.dataset.label+(active?(S.tdir===-1?' ↓':' ↑'):'');b.setAttribute('aria-label',b.dataset.label+(active?`, ${S.tdir===-1?'descending':'ascending'}; click to reverse order`: '; sort highest first'));});
@@ -372,6 +386,7 @@ $('#tbody').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.
 $('thead').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.sort===b.dataset.k)S.dir=-S.dir;else{S.sort=b.dataset.k;S.dir=-1;}renderTopics();});
 $('#areaSel').addEventListener('change',e=>{S.area=+e.target.value;renderTopics();draw();});
 $('#waves').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select({type:'pocket',id:+b.dataset.id});});
+$('#waveSort').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;if(S.wsort===b.dataset.k)S.wdir=-S.wdir;else{S.wsort=b.dataset.k;S.wdir=-1;}renderWaves();});
 $('#termSort').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;if(S.tsort===b.dataset.k)S.tdir=-S.tdir;else{S.tsort=b.dataset.k;S.tdir=-1;}renderTerms();});
 $('#terms').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const id=+b.dataset.id;select({type:'term',id,set:new Set(TERMS[id].docs)});}});
 $('#p-papers').addEventListener('click',e=>{if(e.target.id==='clr'){select(null);return;}if(e.target.id==='clrf'){clearFilters();return;}const tb=e.target.closest('[data-topic]');if(tb){e.preventDefault();selTopic(+tb.dataset.topic,true);return;}
