@@ -159,6 +159,10 @@ ul.papers a.t:hover{text-decoration:underline}
     <button role="tab" data-t="method" aria-selected="false">How to read</button>
   </div>
   <div class="pane on" id="p-topics">
+    <p class="hint"><b>TL;DR</b> — Both scores compare title and abstract text.<br>
+      <b>Novelty:</b> average distance to the 10 most similar papers from <b>2023–25</b>. Higher = more different from earlier work.<br>
+      <b>Crowding:</b> average similarity to the 10 most similar other papers from <b>2026</b>. Higher = closer peers this year.<br>
+      Both are percentile ranks among 2026 papers (90 = higher than about 90% of papers). The table shows each topic's median score.</p>
     <p class="hint">150 topics found by clustering abstracts from 2023 to 2026. Change compares a topic's share of 2026 papers with its 2024–25 average; Trend is its share from 2023 to 2026. Select a row to see its papers on the map.</p>
     <select id="areaSel" aria-label="Filter topics by area"></select>
     <table><thead><tr>
