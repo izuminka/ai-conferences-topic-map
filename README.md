@@ -2,6 +2,10 @@
 
 An interactive map of NeurIPS 2026 accepted papers in 150 topics, each scored against NeurIPS 2023–25.
 
+![NeurIPS 2026 topic map showing paper clusters, a paper tooltip, and the topic comparison table](docs/images/topic-map-preview.png)
+
+*Example view: explore paper clusters on the left and compare topics on the right.*
+
 ## View the map
 
 The page loads its data with `fetch`, so it needs a local web server (opening `index.html` directly from disk will not work).
