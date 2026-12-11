@@ -102,6 +102,12 @@ tbody tr{cursor:pointer}
 tbody tr:hover,tbody tr.sel{background:var(--wash)}
 td.name{display:flex;gap:7px;align-items:baseline}
 td.name .dot{transform:translateY(-1px)}
+td.name>span{flex:1;min-width:0}
+.topic-interest{width:15px;height:15px;flex:none;margin:0 0 0 auto;accent-color:var(--accent);cursor:pointer}
+.interest-heading{display:flex;align-items:baseline;gap:10px}
+.interest-heading h2{flex:1;margin-bottom:0}
+.interest-heading label{display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer}
+.interest-heading .topic-interest{margin:0}
 #areaSel{border:1px solid var(--line2);background:var(--surface);border-radius:7px;padding:3px 6px;margin-bottom:8px;max-width:100%}
 .card{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:var(--surface)}
 .card h2{font:600 16px/1.25 var(--cond);margin:0 0 4px;text-wrap:balance}
@@ -161,6 +167,7 @@ ul.papers a.t:hover{text-decoration:underline}
     <button role="tab" data-t="waves" aria-selected="false">New waves</button>
     <button role="tab" data-t="terms" aria-selected="false">Rising terms</button>
     <button role="tab" data-t="papers" aria-selected="false">Papers</button>
+    <button role="tab" data-t="interests" id="interestsTab" aria-selected="false">Interests</button>
     <button role="tab" data-t="method" aria-selected="false">How to read</button>
   </div>
   <div class="pane on" id="p-topics">
@@ -170,7 +177,7 @@ ul.papers a.t:hover{text-decoration:underline}
       <b>Novelty:</b> average distance to the 10 most similar papers from <b>2023–25</b>. Higher = more different from earlier work.<br>
       <b>Crowding:</b> average similarity to the 10 most similar other papers from <b>2026</b>. Higher = closer peers this year.<br>
       Novelty and Crowding compare title and abstract text. Both are percentile ranks among 2026 papers (90 = higher than about 90% of papers). The table shows each topic's median score.</p>
-    <p class="hint">150 topics found by clustering abstracts from 2023 to 2026. Trend shows a topic's share of papers from 2023 to 2026. Select a row to see its papers on the map.</p>
+    <p class="hint">150 topics found by clustering abstracts from 2023 to 2026. Trend shows a topic's share of papers from 2023 to 2026. Select a row to see its papers on the map. Check the box beside a topic name to save it to Interests.</p>
     <select id="areaSel" aria-label="Filter topics by area"></select>
     <table><thead><tr>
       <th><button data-k="label">Topic</button></th><th><button data-k="n26" title="Papers in the 2026 sample">#papers(2026)</button></th><th><button data-k="share" title="Percentage of all 2026 papers in the sample, before filters">Share %</button></th><th><button data-k="g" title="Topic share of 2026 papers divided by its share of pooled 2024–25 papers, with slight smoothing for small counts">Change</button></th><th>Trend</th><th><button data-k="nov" title="Median novelty percentile of the topic's 2026 papers">Novelty</button></th><th><button data-k="crowd" title="Median crowding percentile of the topic's 2026 papers">Crowding</button></th><th><button data-k="indau" title="Share of a paper's authors who list a company, averaged over the topic's papers">Industry</button></th><th><button data-k="front" title="Share of papers with at least one author from a frontier lab, industry or university">Frontier</button></th><th><button data-k="spot" title="Spotlight papers in the 2026 sample; orals are counted separately">Spotlights</button></th><th><button data-k="spotshare" title="Spotlights divided by the topic's papers in the 2026 sample">Spotlight %</button></th><th><button data-k="oral" title="Oral papers in the 2026 sample">Orals</button></th>
@@ -205,6 +212,10 @@ ul.papers a.t:hover{text-decoration:underline}
     <div id="terms"></div>
   </div>
   <div class="pane" id="p-papers"><div id="selcard"></div><div class="listhead"><span id="count"></span><select id="psort" aria-label="Sort papers"><option value="aw">Awards first</option><option value="nov">Most novel first</option><option value="lift">Most 2026-concentrated first</option><option value="crowd">Most crowded first</option></select></div><ul class="papers" id="plist"></ul><button class="more" id="more" hidden>Show more</button></div>
+  <div class="pane" id="p-interests">
+    <p class="hint">Your saved topics. Explore a topic to see its papers and highlight it on the map. Uncheck a topic to remove it. Selections are saved in this browser.</p>
+    <div id="interests"></div>
+  </div>
   <div class="pane" id="p-method"><div class="prose">
     <h3>What the map shows</h3>
     <p>Each dot is one NeurIPS 2026 paper. Dots that sit close together have abstracts that use similar technical vocabulary. A ring marks an oral or spotlight. Topic names were written by hand after reading each cluster's distinctive terms and sample titles.</p>
@@ -246,6 +257,9 @@ const CL={hot:'Hot and crowding',emerging:'Emerging',cooling:'Cooling',steady:'S
 const ST=['Poster','Spotlight','Oral'],TR=['Main track','Evaluations & Datasets','Position'];
 let P=[],T=[],META={},POCK=[],TERMS=[],vis,order=[];
 const S={view:'map',color:'cls',signal:'all',awards:false,q:'',sel:null,tab:'topics',sort:'g',dir:-1,area:-1,psort:'aw',wfilter:'all',wsort:'growth',wdir:-1,tsort:'z',tdir:-1,limit:100,paper:-1};
+const INTERESTS_KEY='neurips-topic-map:interests:2026';
+function loadInterests(){try{const ids=JSON.parse(localStorage.getItem(INTERESTS_KEY)||'[]');return new Set(Array.isArray(ids)?ids.filter(id=>Number.isInteger(id)&&id>=0):[]);}catch{return new Set();}}
+const interests=loadInterests();
 const V={k:1,tx:0,ty:0};
 const cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage'),tip=$('#tip');
 let W=0,H=0,dpr=1,s0=1,ox=0,oy=0,labelBoxes=[],bubbles=[],C={};
@@ -327,8 +341,17 @@ function spark(t){const s=t.n.map((n,i)=>n/META.n[2023+i]),mx=Math.max(...s,1e-9
 function renderTopics(){const k=S.sort,val=t=>k==='label'?t.label:k==='n26'?t.n[3]:t[k];
   const rows=T.filter(t=>S.area<0||t.area===S.area).sort((a,b)=>k==='label'?a.label.localeCompare(b.label)*-S.dir:(val(a)-val(b))*S.dir);
   const selT=S.sel&&S.sel.type==='topic'?S.sel.id:-1;
-  $('#tbody').innerHTML=rows.map(t=>`<tr data-id="${t.id}" tabindex="0" class="${t.id===selT?'sel':''}"><td class="name"><i class="dot" style="background:var(${CV[t.cls]})" title="${CL[t.cls]}"></i><span>${esc(t.label)}</span></td><td>${t.n[3]}</td><td>${t.share.toFixed(2)}%</td><td>${fmtx(t.g)}</td><td>${spark(t)}</td><td>${Math.round(t.nov)}</td><td>${Math.round(t.crowd)}</td><td>${pc(t.indau)}</td><td>${pc(t.front)}</td><td>${t.spot}</td><td>${(t.spotshare*100).toFixed(1)}%</td><td>${t.oral}</td></tr>`).join('');
+  $('#tbody').innerHTML=rows.map(t=>`<tr data-id="${t.id}" tabindex="0" class="${t.id===selT?'sel':''}"><td class="name"><i class="dot" style="background:var(${CV[t.cls]})" title="${CL[t.cls]}"></i><span>${esc(t.label)}</span><input class="topic-interest" type="checkbox" data-interest="${t.id}" ${interests.has(t.id)?'checked':''} aria-label="Save ${esc(t.label)} to Interests" title="${interests.has(t.id)?'Remove from Interests':'Save to Interests'}"></td><td>${t.n[3]}</td><td>${t.share.toFixed(2)}%</td><td>${fmtx(t.g)}</td><td>${spark(t)}</td><td>${Math.round(t.nov)}</td><td>${Math.round(t.crowd)}</td><td>${pc(t.indau)}</td><td>${pc(t.front)}</td><td>${t.spot}</td><td>${(t.spotshare*100).toFixed(1)}%</td><td>${t.oral}</td></tr>`).join('');
   $$('th button').forEach(b=>b.dataset.on=b.dataset.k===k?1:0);}
+function renderInterests(){const topics=[...interests].map(id=>T.find(t=>t.id===id)).filter(Boolean);
+  $('#interestsTab').textContent=topics.length?`Interests (${topics.length})`:'Interests';
+  $('#interests').innerHTML=topics.map(t=>`<article class="card"><div class="interest-heading"><h2><i class="dot" style="background:var(${CV[t.cls]})"></i> ${esc(t.label)}</h2><label><input class="topic-interest" type="checkbox" data-interest="${t.id}" checked aria-label="Save ${esc(t.label)} to Interests" title="Remove from Interests">Saved</label></div><p class="small">${t.n[3]} papers in 2026 · ${t.share.toFixed(2)}% of all papers · ${fmtx(t.g)} share change</p><p class="small">Novelty ${Math.round(t.nov)} · Crowding ${Math.round(t.crowd)}</p><p class="small">${t.terms.map(esc).join(', ')}</p><button class="more" data-explore-topic="${t.id}">Explore papers</button></article>`).join('')||'<p class="hint">No saved topics yet. Check the box beside a topic name in Topics to add it here.</p><button class="more" id="browseTopics">Browse topics</button>';}
+function setInterest(id,saved){if(!T.some(t=>t.id===id))return;
+  if(saved)interests.add(id);else interests.delete(id);
+  try{localStorage.setItem(INTERESTS_KEY,JSON.stringify([...interests]));}catch{}
+  $$('input[data-interest]').forEach(input=>{if(+input.dataset.interest===id){input.checked=saved;input.title=saved?'Remove from Interests':'Save to Interests';}});
+  renderInterests();}
+function changeInterest(e){const input=e.target.closest('input[data-interest]');if(input)setInterest(+input.dataset.interest,input.checked);}
 function topicCard(t){const o=META.overall,mx=Math.max(...t.n.map((n,i)=>n/META.n[2023+i]));
   return `<div class="card"><button class="x" id="clr">Clear</button><h2>${esc(t.label)}</h2><div class="meta"><span class="pill"><i class="dot" style="background:var(${CV[t.cls]})"></i>${CL[t.cls]}</span><span>${esc(META.areas[t.area])}</span></div>
   <div class="years">${t.n.map((n,i)=>{const s=n/META.n[2023+i];return `<div><b>${n}</b><em style="height:${Math.max(2,s/mx*38)}px"></em>${2023+i} · ${(s*100).toFixed(1)}%</div>`}).join('')}</div>
@@ -371,7 +394,7 @@ function renderTerms(){const sel=S.sel&&S.sel.type==='term'?S.sel.id:-1;
   const rows=TERMS.map((t,id)=>({t,id})).sort((a,b)=>S.tdir*(value(a.t)-value(b.t))||a.id-b.id);
   $('#terms').innerHTML=rows.map(({t,id})=>{const mx=Math.max(...t.n);return `<button class="term ${id===sel?'sel':''}" data-id="${id}"><b>${esc(t.term)}${t.new?' <span class="pill">new in 2026</span>':''}</b><span class="mini">${t.n.map(n=>`<i style="height:${Math.max(1,n/mx*20)}px"></i>`).join('')}</span><small>${t.n.join(' · ')} &nbsp; ${t.ratio}×</small></button>`}).join('');}
 function setTab(t){S.tab=t;$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));}
-function update(panel=true){recompute();draw();legend();if(panel){renderTopics();renderWaves();renderTerms();renderPapers();}}
+function update(panel=true){recompute();draw();legend();if(panel){renderTopics();renderWaves();renderTerms();renderPapers();renderInterests();}}
 function select(sel,goto=true){S.sel=sel;S.limit=100;if(!sel)S.paper=-1;update();if(goto&&sel)setTab('papers');}
 function focusTopic(id){const t=T[id];if(S.view!=='map')return;V.k=Math.max(V.k,2.6);V.tx=W/2-(ox+t.cx*s0)*V.k;V.ty=H/2-(oy+t.cy*s0)*V.k;}
 const selTopic=(id,focus)=>{if(focus)focusTopic(id);select({type:'topic',id});};
@@ -382,8 +405,11 @@ seg('#colorSeg','color');seg('#sigSeg','signal');seg('#waveSeg','wfilter');
 $('#awards').addEventListener('change',e=>{S.awards=e.target.checked;update();});
 let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value.trim().toLowerCase();S.limit=100;update();if(S.q)setTab('papers');},160);});
 $('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t);});
-$('#tbody').addEventListener('click',e=>{const r=e.target.closest('tr');if(r)selTopic(+r.dataset.id,true);});
-$('#tbody').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest('tr');if(r)selTopic(+r.dataset.id,true);}});
+$('#tbody').addEventListener('click',e=>{if(e.target.closest('[data-interest]'))return;const r=e.target.closest('tr');if(r)selTopic(+r.dataset.id,true);});
+$('#tbody').addEventListener('keydown',e=>{if(e.target.closest('[data-interest]'))return;if(e.key==='Enter'){const r=e.target.closest('tr');if(r)selTopic(+r.dataset.id,true);}});
+$('#tbody').addEventListener('change',changeInterest);
+$('#interests').addEventListener('change',changeInterest);
+$('#interests').addEventListener('click',e=>{if(e.target.closest('#browseTopics')){setTab('topics');return;}const button=e.target.closest('[data-explore-topic]');if(button)selTopic(+button.dataset.exploreTopic,true);});
 $('thead').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.sort===b.dataset.k)S.dir=-S.dir;else{S.sort=b.dataset.k;S.dir=-1;}renderTopics();});
 $('#areaSel').addEventListener('change',e=>{S.area=+e.target.value;renderTopics();draw();});
 $('#waves').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select({type:'pocket',id:+b.dataset.id});});
