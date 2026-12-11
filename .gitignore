@@ -3,6 +3,10 @@
 
 # Generated map data
 /site/*.json
+/site/*/*.json
+
+# Naming aid written by --recluster --save-assignments
+/labels/topic_summary.json
 
 # Local Python environment and caches
 /.venv/
