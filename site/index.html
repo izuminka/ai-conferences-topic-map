@@ -197,7 +197,7 @@ ul.papers a.t:hover{text-decoration:underline}
     <p class="hint">Click the active sort again to reverse the order.</p>
     <div id="terms"></div>
   </div>
-  <div class="pane" id="p-papers"><div id="selcard"></div><div class="listhead"><span id="count"></span><select id="psort" aria-label="Sort papers"><option value="nov">Most novel first</option><option value="aw">Awards first</option><option value="lift">Most 2026-concentrated first</option><option value="crowd">Most crowded first</option></select></div><ul class="papers" id="plist"></ul><button class="more" id="more" hidden>Show more</button></div>
+  <div class="pane" id="p-papers"><div id="selcard"></div><div class="listhead"><span id="count"></span><select id="psort" aria-label="Sort papers"><option value="aw">Awards first</option><option value="nov">Most novel first</option><option value="lift">Most 2026-concentrated first</option><option value="crowd">Most crowded first</option></select></div><ul class="papers" id="plist"></ul><button class="more" id="more" hidden>Show more</button></div>
   <div class="pane" id="p-method"><div class="prose">
     <h3>What the map shows</h3>
     <p>Each dot is one NeurIPS 2026 paper. Dots that sit close together have abstracts that use similar technical vocabulary. A ring marks an oral or spotlight. Topic names were written by hand after reading each cluster's distinctive terms and sample titles.</p>
@@ -238,7 +238,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const CL={hot:'Hot and crowding',emerging:'Emerging',cooling:'Cooling',steady:'Steady'},CV={hot:'--hot',emerging:'--emg',cooling:'--cool',steady:'--steady'};
 const ST=['Poster','Spotlight','Oral'],TR=['Main track','Evaluations & Datasets','Position'];
 let P=[],T=[],META={},POCK=[],TERMS=[],vis,order=[];
-const S={view:'map',color:'cls',signal:'all',awards:false,q:'',sel:null,tab:'topics',sort:'g',dir:-1,area:-1,psort:'nov',wfilter:'all',tsort:'z',tdir:-1,limit:100,paper:-1};
+const S={view:'map',color:'cls',signal:'all',awards:false,q:'',sel:null,tab:'topics',sort:'g',dir:-1,area:-1,psort:'aw',wfilter:'all',tsort:'z',tdir:-1,limit:100,paper:-1};
 const V={k:1,tx:0,ty:0};
 const cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage'),tip=$('#tip');
 let W=0,H=0,dpr=1,s0=1,ox=0,oy=0,labelBoxes=[],bubbles=[],C={};
