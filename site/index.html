@@ -90,8 +90,8 @@ aside{display:flex;flex-direction:column;min-height:0;background:var(--surface)}
 .pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;border:1px solid var(--line2);border-radius:20px;padding:1px 8px;white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
 table{border-collapse:collapse;width:100%;font-size:12.5px;table-layout:fixed}
-th:nth-child(2){width:40px}th:nth-child(3){width:54px}th:nth-child(4){width:52px}th:nth-child(5){width:52px}th:nth-child(6){width:60px}th:nth-child(7){width:58px}th:nth-child(8){width:56px}th:nth-child(9){width:68px}th:nth-child(10){width:72px}th:nth-child(11){width:44px}
-#p-topics table{min-width:690px}
+th:nth-child(2){width:104px}th:nth-child(3){width:62px}th:nth-child(4){width:54px}th:nth-child(5){width:52px}th:nth-child(6){width:52px}th:nth-child(7){width:60px}th:nth-child(8){width:58px}th:nth-child(9){width:56px}th:nth-child(10){width:68px}th:nth-child(11){width:72px}th:nth-child(12){width:44px}
+#p-topics table{min-width:920px}
 .mixbar{display:flex;gap:2px;height:8px;margin:6px 0 4px}.mixbar i{display:block;border-radius:2px;min-width:1px}.mixbar i:nth-child(1){background:var(--steady)}.mixbar i:nth-child(2){background:var(--ink2)}.mixbar i:nth-child(3){background:var(--accent)}
 th{position:sticky;top:-12px;background:var(--surface);text-align:right;font-weight:500;color:var(--ink2);padding:4px 4px;border-bottom:1px solid var(--line2);white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
@@ -165,6 +165,7 @@ ul.papers a.t:hover{text-decoration:underline}
   </div>
   <div class="pane on" id="p-topics">
     <p class="hint"><b>TL;DR</b> — How to read the scores.<br>
+      <b>Share %:</b> a topic's 2026 papers divided by all 2026 papers in the sample, × 100. The total stays the same when you filter.<br>
       <b>Change:</b> a topic's share of 2026 papers divided by its share of papers in 2024–25 combined. 2× ≈ twice the share; 1× ≈ unchanged; 0.5× ≈ half the share.<br>
       <b>Novelty:</b> average distance to the 10 most similar papers from <b>2023–25</b>. Higher = more different from earlier work.<br>
       <b>Crowding:</b> average similarity to the 10 most similar other papers from <b>2026</b>. Higher = closer peers this year.<br>
@@ -172,7 +173,7 @@ ul.papers a.t:hover{text-decoration:underline}
     <p class="hint">150 topics found by clustering abstracts from 2023 to 2026. Trend shows a topic's share of papers from 2023 to 2026. Select a row to see its papers on the map.</p>
     <select id="areaSel" aria-label="Filter topics by area"></select>
     <table><thead><tr>
-      <th><button data-k="label">Topic</button></th><th><button data-k="n26" title="Papers in the 2026 sample">#papers(2026)</button></th><th><button data-k="g" title="Topic share of 2026 papers divided by its share of pooled 2024–25 papers, with slight smoothing for small counts">Change</button></th><th>Trend</th><th><button data-k="nov" title="Median novelty percentile of the topic's 2026 papers">Novelty</button></th><th><button data-k="crowd" title="Median crowding percentile of the topic's 2026 papers">Crowding</button></th><th><button data-k="indau" title="Share of a paper's authors who list a company, averaged over the topic's papers">Industry</button></th><th><button data-k="front" title="Share of papers with at least one author from a frontier lab, industry or university">Frontier</button></th><th><button data-k="spot" title="Spotlight papers in the 2026 sample; orals are counted separately">Spotlights</button></th><th><button data-k="spotshare" title="Spotlights divided by the topic's papers in the 2026 sample">Spotlight %</button></th><th><button data-k="oral" title="Oral papers in the 2026 sample">Orals</button></th>
+      <th><button data-k="label">Topic</button></th><th><button data-k="n26" title="Papers in the 2026 sample">#papers(2026)</button></th><th><button data-k="share" title="Percentage of all 2026 papers in the sample, before filters">Share %</button></th><th><button data-k="g" title="Topic share of 2026 papers divided by its share of pooled 2024–25 papers, with slight smoothing for small counts">Change</button></th><th>Trend</th><th><button data-k="nov" title="Median novelty percentile of the topic's 2026 papers">Novelty</button></th><th><button data-k="crowd" title="Median crowding percentile of the topic's 2026 papers">Crowding</button></th><th><button data-k="indau" title="Share of a paper's authors who list a company, averaged over the topic's papers">Industry</button></th><th><button data-k="front" title="Share of papers with at least one author from a frontier lab, industry or university">Frontier</button></th><th><button data-k="spot" title="Spotlight papers in the 2026 sample; orals are counted separately">Spotlights</button></th><th><button data-k="spotshare" title="Spotlights divided by the topic's papers in the 2026 sample">Spotlight %</button></th><th><button data-k="oral" title="Oral papers in the 2026 sample">Orals</button></th>
     </tr></thead><tbody id="tbody"></tbody></table>
   </div>
   <div class="pane" id="p-waves">
@@ -326,7 +327,7 @@ function spark(t){const s=t.n.map((n,i)=>n/META.n[2023+i]),mx=Math.max(...s,1e-9
 function renderTopics(){const k=S.sort,val=t=>k==='label'?t.label:k==='n26'?t.n[3]:t[k];
   const rows=T.filter(t=>S.area<0||t.area===S.area).sort((a,b)=>k==='label'?a.label.localeCompare(b.label)*-S.dir:(val(a)-val(b))*S.dir);
   const selT=S.sel&&S.sel.type==='topic'?S.sel.id:-1;
-  $('#tbody').innerHTML=rows.map(t=>`<tr data-id="${t.id}" tabindex="0" class="${t.id===selT?'sel':''}"><td class="name"><i class="dot" style="background:var(${CV[t.cls]})" title="${CL[t.cls]}"></i><span>${esc(t.label)}</span></td><td>${t.n[3]}</td><td>${fmtx(t.g)}</td><td>${spark(t)}</td><td>${Math.round(t.nov)}</td><td>${Math.round(t.crowd)}</td><td>${pc(t.indau)}</td><td>${pc(t.front)}</td><td>${t.spot}</td><td>${(t.spotshare*100).toFixed(1)}%</td><td>${t.oral}</td></tr>`).join('');
+  $('#tbody').innerHTML=rows.map(t=>`<tr data-id="${t.id}" tabindex="0" class="${t.id===selT?'sel':''}"><td class="name"><i class="dot" style="background:var(${CV[t.cls]})" title="${CL[t.cls]}"></i><span>${esc(t.label)}</span></td><td>${t.n[3]}</td><td>${t.share.toFixed(2)}%</td><td>${fmtx(t.g)}</td><td>${spark(t)}</td><td>${Math.round(t.nov)}</td><td>${Math.round(t.crowd)}</td><td>${pc(t.indau)}</td><td>${pc(t.front)}</td><td>${t.spot}</td><td>${(t.spotshare*100).toFixed(1)}%</td><td>${t.oral}</td></tr>`).join('');
   $$('th button').forEach(b=>b.dataset.on=b.dataset.k===k?1:0);}
 function topicCard(t){const o=META.overall,mx=Math.max(...t.n.map((n,i)=>n/META.n[2023+i]));
   return `<div class="card"><button class="x" id="clr">Clear</button><h2>${esc(t.label)}</h2><div class="meta"><span class="pill"><i class="dot" style="background:var(${CV[t.cls]})"></i>${CL[t.cls]}</span><span>${esc(META.areas[t.area])}</span></div>
