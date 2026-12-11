@@ -1,0 +1,13 @@
+# Downloaded paper lists
+/data/
+
+# Generated map data
+/site/*.json
+
+# Local Python environment and caches
+/.venv/
+__pycache__/
+*.py[cod]
+
+# macOS metadata
+.DS_Store

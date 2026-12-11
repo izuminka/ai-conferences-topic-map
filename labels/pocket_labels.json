@@ -1,0 +1,22 @@
+{
+ "diffusion language|masked diffusion|decoding": "Masked diffusion language models: decoding & remasking",
+ "vla|vision-language-action|vla models": "Vision-language-action (VLA) models",
+ "memory|agent memory|retrieval": "Agent memory systems & benchmarks",
+ "flow matching|velocity|velocity field": "Flow matching: theory & variants",
+ "rlvr|verifiable rewards|learning verifiable": "RL with verifiable rewards (GRPO-style training)",
+ "llm agents|agent|agents real-world": "Tool-calling LLM agents under realistic conditions",
+ "agents|execution|agent": "Computer-use agents & long-horizon execution",
+ "coding agents|software|ai coding": "Coding-agent benchmarks (SWE-style)",
+ "on-policy distillation|opd|teacher": "On-policy distillation",
+ "agentic|agentic framework|agents": "Agentic frameworks & infrastructure",
+ "credit|credit assignment|agentic reinforcement": "Credit assignment in agentic RL",
+ "ai agents|evaluating ai|workflows": "End-to-end agent evaluations in live workflows",
+ "steering|activation steering|persona": "Activation steering",
+ "multi-agent|multi-agent systems|llm multi-agent": "LLM multi-agent coordination & trust",
+ "skill|skills|agent skills": "Agent skill libraries & skill evolution",
+ "benchmark scores|llm|inference design": "What LLM benchmark scores actually support",
+ "eeg|eeg foundation|foundation models": "EEG foundation models",
+ "autoregressive video|historical frames|video generation": "Autoregressive multi-shot video generation",
+ "multimodal deep|deep search|search agents": "Multimodal deep-search agents",
+ "world modeling|video world|world models": "Long-horizon video world models"
+}

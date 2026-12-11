@@ -1,0 +1,768 @@
+{
+ "areas": [
+  "LLMs & agents",
+  "Efficient ML & systems",
+  "Multimodal, speech & audio",
+  "Generative models",
+  "Vision & 3D",
+  "RL, planning & robotics",
+  "Theory & optimization",
+  "Probabilistic & statistical ML",
+  "Trust, safety & privacy",
+  "Learning paradigms & representation",
+  "Graphs, time series & structured data",
+  "Science & health"
+ ],
+ "topics": [
+  {
+   "id": 0,
+   "label": "Deep network analysis (ReLU nets)",
+   "area": 6
+  },
+  {
+   "id": 1,
+   "label": "Action recognition & egocentric video",
+   "area": 4
+  },
+  {
+   "id": 2,
+   "label": "Instruction tuning & prompt optimization",
+   "area": 0
+  },
+  {
+   "id": 3,
+   "label": "Self-supervised learning",
+   "area": 9
+  },
+  {
+   "id": 4,
+   "label": "Online learning & regret",
+   "area": 6
+  },
+  {
+   "id": 5,
+   "label": "Embodied task planning (LLM + PDDL)",
+   "area": 5
+  },
+  {
+   "id": 6,
+   "label": "Text-to-image generation",
+   "area": 3
+  },
+  {
+   "id": 7,
+   "label": "Transformer theory: attention & positional encoding",
+   "area": 6
+  },
+  {
+   "id": 8,
+   "label": "Equivariant networks & symmetry",
+   "area": 9
+  },
+  {
+   "id": 9,
+   "label": "Federated learning",
+   "area": 9
+  },
+  {
+   "id": 10,
+   "label": "Time-series forecasting",
+   "area": 10
+  },
+  {
+   "id": 11,
+   "label": "Treatment effects & causal inference",
+   "area": 7
+  },
+  {
+   "id": 12,
+   "label": "Pose & depth estimation",
+   "area": 4
+  },
+  {
+   "id": 13,
+   "label": "Deep RL & continuous control",
+   "area": 5
+  },
+  {
+   "id": 14,
+   "label": "Score-based diffusion: theory & sampling",
+   "area": 3
+  },
+  {
+   "id": 15,
+   "label": "Adversarial attacks & robustness",
+   "area": 8
+  },
+  {
+   "id": 16,
+   "label": "Semi-supervised learning",
+   "area": 9
+  },
+  {
+   "id": 17,
+   "label": "Watermarking (LLM & image)",
+   "area": 8
+  },
+  {
+   "id": 18,
+   "label": "Machine unlearning & concept erasure",
+   "area": 8
+  },
+  {
+   "id": 19,
+   "label": "Dynamical systems & Koopman learning",
+   "area": 11
+  },
+  {
+   "id": 20,
+   "label": "Object-centric learning & tracking",
+   "area": 4
+  },
+  {
+   "id": 21,
+   "label": "Attribution & Shapley explanations",
+   "area": 8
+  },
+  {
+   "id": 22,
+   "label": "LoRA & parameter-efficient fine-tuning",
+   "area": 1
+  },
+  {
+   "id": 23,
+   "label": "Visual question answering",
+   "area": 2
+  },
+  {
+   "id": 24,
+   "label": "World models",
+   "area": 5
+  },
+  {
+   "id": 25,
+   "label": "Optimizers & learning rates (Adam, Muon)",
+   "area": 6
+  },
+  {
+   "id": 26,
+   "label": "Anomaly detection",
+   "area": 10
+  },
+  {
+   "id": 27,
+   "label": "LLM evaluation, judges & social behaviour",
+   "area": 0
+  },
+  {
+   "id": 28,
+   "label": "Matrix methods, PCA & generalization bounds",
+   "area": 6
+  },
+  {
+   "id": 29,
+   "label": "Continual learning",
+   "area": 9
+  },
+  {
+   "id": 30,
+   "label": "Spiking neural networks",
+   "area": 11
+  },
+  {
+   "id": 31,
+   "label": "Graph learning & link prediction",
+   "area": 10
+  },
+  {
+   "id": 32,
+   "label": "Game theory & equilibria",
+   "area": 6
+  },
+  {
+   "id": 33,
+   "label": "Uncertainty quantification",
+   "area": 7
+  },
+  {
+   "id": 34,
+   "label": "RL with verifiable rewards (RLVR) for LLM reasoning",
+   "area": 0
+  },
+  {
+   "id": 35,
+   "label": "Protein modelling & design",
+   "area": 11
+  },
+  {
+   "id": 36,
+   "label": "Differential privacy",
+   "area": 8
+  },
+  {
+   "id": 37,
+   "label": "Imitation learning",
+   "area": 5
+  },
+  {
+   "id": 38,
+   "label": "Multimodal fusion & cross-modal learning",
+   "area": 2
+  },
+  {
+   "id": 39,
+   "label": "Preference optimization, RLHF & alignment tuning",
+   "area": 0
+  },
+  {
+   "id": 40,
+   "label": "Sparse autoencoders & concept interpretability",
+   "area": 8
+  },
+  {
+   "id": 41,
+   "label": "Speculative decoding",
+   "area": 1
+  },
+  {
+   "id": 42,
+   "label": "Scientific datasets & ML benchmarks",
+   "area": 11
+  },
+  {
+   "id": 43,
+   "label": "Neural decoding & brain activity",
+   "area": 11
+  },
+  {
+   "id": 44,
+   "label": "Noisy-label & multi-label learning",
+   "area": 9
+  },
+  {
+   "id": 45,
+   "label": "Neural combinatorial optimization",
+   "area": 10
+  },
+  {
+   "id": 46,
+   "label": "LLM agents: coding, computer use & workflows",
+   "area": 0
+  },
+  {
+   "id": 47,
+   "label": "Out-of-distribution detection",
+   "area": 8
+  },
+  {
+   "id": 48,
+   "label": "Image & knowledge editing",
+   "area": 3
+  },
+  {
+   "id": 49,
+   "label": "Optimal transport",
+   "area": 7
+  },
+  {
+   "id": 50,
+   "label": "LLM safety, jailbreaks & steering",
+   "area": 0
+  },
+  {
+   "id": 51,
+   "label": "Latent diffusion & diffusion transformers",
+   "area": 3
+  },
+  {
+   "id": 52,
+   "label": "Bayesian inference, VI & Gaussian processes",
+   "area": 7
+  },
+  {
+   "id": 53,
+   "label": "Domain adaptation & generalization",
+   "area": 9
+  },
+  {
+   "id": 54,
+   "label": "Bilevel & nonconvex optimization",
+   "area": 6
+  },
+  {
+   "id": 55,
+   "label": "Video generation",
+   "area": 3
+  },
+  {
+   "id": 56,
+   "label": "Bandits",
+   "area": 6
+  },
+  {
+   "id": 57,
+   "label": "Remote sensing & earth observation",
+   "area": 11
+  },
+  {
+   "id": 58,
+   "label": "Pruning & sparsity",
+   "area": 1
+  },
+  {
+   "id": 59,
+   "label": "Recommender systems",
+   "area": 10
+  },
+  {
+   "id": 60,
+   "label": "Conformal prediction",
+   "area": 7
+  },
+  {
+   "id": 61,
+   "label": "Backdoors, poisoning & membership inference",
+   "area": 8
+  },
+  {
+   "id": 62,
+   "label": "Knowledge distillation (incl. on-policy)",
+   "area": 1
+  },
+  {
+   "id": 63,
+   "label": "Clinical & medical AI",
+   "area": 11
+  },
+  {
+   "id": 64,
+   "label": "Agent memory, skills & long-horizon agents",
+   "area": 0
+  },
+  {
+   "id": 65,
+   "label": "Speech, ASR & sign language",
+   "area": 2
+  },
+  {
+   "id": 66,
+   "label": "In-context learning theory",
+   "area": 6
+  },
+  {
+   "id": 67,
+   "label": "KV cache & LLM inference serving",
+   "area": 1
+  },
+  {
+   "id": 68,
+   "label": "Neural PDE solvers & operators",
+   "area": 11
+  },
+  {
+   "id": 69,
+   "label": "Tree search, MCTS & symbolic regression",
+   "area": 5
+  },
+  {
+   "id": 70,
+   "label": "Clustering, nearest neighbours & submodularity",
+   "area": 6
+  },
+  {
+   "id": 71,
+   "label": "LLM reasoning, code generation & formal methods",
+   "area": 0
+  },
+  {
+   "id": 72,
+   "label": "Graph neural networks",
+   "area": 10
+  },
+  {
+   "id": 73,
+   "label": "Reasoning models, CoT & test-time scaling",
+   "area": 0
+  },
+  {
+   "id": 74,
+   "label": "Semantic & medical image segmentation",
+   "area": 4
+  },
+  {
+   "id": 75,
+   "label": "Gaussian splatting",
+   "area": 4
+  },
+  {
+   "id": 76,
+   "label": "MCMC & Monte Carlo sampling",
+   "area": 7
+  },
+  {
+   "id": 77,
+   "label": "Flow matching",
+   "area": 3
+  },
+  {
+   "id": 78,
+   "label": "Autonomous driving",
+   "area": 5
+  },
+  {
+   "id": 79,
+   "label": "Stochastic optimization & convergence",
+   "area": 6
+  },
+  {
+   "id": 80,
+   "label": "Neural architecture search",
+   "area": 9
+  },
+  {
+   "id": 81,
+   "label": "Diffusion for inverse problems",
+   "area": 3
+  },
+  {
+   "id": 82,
+   "label": "Fairness",
+   "area": 8
+  },
+  {
+   "id": 83,
+   "label": "Vision-language-action models & robot manipulation",
+   "area": 5
+  },
+  {
+   "id": 84,
+   "label": "Weather & climate forecasting",
+   "area": 11
+  },
+  {
+   "id": 85,
+   "label": "Tabular learning & trees",
+   "area": 10
+  },
+  {
+   "id": 86,
+   "label": "Quantum machine learning",
+   "area": 11
+  },
+  {
+   "id": 87,
+   "label": "PAC learning & sample complexity",
+   "area": 6
+  },
+  {
+   "id": 88,
+   "label": "Language-model pretraining & compositional generalization",
+   "area": 0
+  },
+  {
+   "id": 89,
+   "label": "RL theory: MDPs & function approximation",
+   "area": 6
+  },
+  {
+   "id": 90,
+   "label": "Retrieval-augmented generation & retrieval",
+   "area": 0
+  },
+  {
+   "id": 91,
+   "label": "Distributionally robust optimization",
+   "area": 7
+  },
+  {
+   "id": 92,
+   "label": "Multimodal LLMs & visual tokens",
+   "area": 2
+  },
+  {
+   "id": 93,
+   "label": "Test-time adaptation",
+   "area": 9
+  },
+  {
+   "id": 94,
+   "label": "Bayesian optimization",
+   "area": 7
+  },
+  {
+   "id": 95,
+   "label": "Vision-language models & spatial reasoning",
+   "area": 2
+  },
+  {
+   "id": 96,
+   "label": "Dataset distillation",
+   "area": 1
+  },
+  {
+   "id": 97,
+   "label": "NeRF & 3D reconstruction",
+   "area": 4
+  },
+  {
+   "id": 98,
+   "label": "Recognition datasets (emotion, biodiversity)",
+   "area": 4
+  },
+  {
+   "id": 99,
+   "label": "Point clouds & LiDAR",
+   "area": 4
+  },
+  {
+   "id": 100,
+   "label": "Diffusion language models (masked/discrete)",
+   "area": 3
+  },
+  {
+   "id": 101,
+   "label": "Molecular property prediction & drug discovery",
+   "area": 11
+  },
+  {
+   "id": 102,
+   "label": "Multi-agent RL",
+   "area": 5
+  },
+  {
+   "id": 103,
+   "label": "State-space models (Mamba)",
+   "area": 1
+  },
+  {
+   "id": 104,
+   "label": "Image restoration & super-resolution",
+   "area": 4
+  },
+  {
+   "id": 105,
+   "label": "Data augmentation",
+   "area": 9
+  },
+  {
+   "id": 106,
+   "label": "Calibration & hypothesis testing",
+   "area": 7
+  },
+  {
+   "id": 107,
+   "label": "Mixture-of-experts",
+   "area": 1
+  },
+  {
+   "id": 108,
+   "label": "Quantization",
+   "area": 1
+  },
+  {
+   "id": 109,
+   "label": "Riemannian, manifold & tensor methods",
+   "area": 9
+  },
+  {
+   "id": 110,
+   "label": "Active learning & prediction-powered inference",
+   "area": 7
+  },
+  {
+   "id": 111,
+   "label": "Single-cell & transcriptomics",
+   "area": 11
+  },
+  {
+   "id": 112,
+   "label": "Position papers: AI research, evaluation & science",
+   "area": 0
+  },
+  {
+   "id": 113,
+   "label": "Vision transformers",
+   "area": 4
+  },
+  {
+   "id": 114,
+   "label": "Audio & music",
+   "area": 2
+  },
+  {
+   "id": 115,
+   "label": "Diffusion guidance & sampling",
+   "area": 3
+  },
+  {
+   "id": 116,
+   "label": "Mechanism design & learning-augmented algorithms",
+   "area": 6
+  },
+  {
+   "id": 117,
+   "label": "Transfer learning & embeddings",
+   "area": 9
+  },
+  {
+   "id": 118,
+   "label": "Offline & safe RL",
+   "area": 5
+  },
+  {
+   "id": 119,
+   "label": "Disentangled representations & synthetic data",
+   "area": 9
+  },
+  {
+   "id": 120,
+   "label": "AI-generated content & deepfake detection",
+   "area": 4
+  },
+  {
+   "id": 121,
+   "label": "Efficient attention & long-context architectures",
+   "area": 1
+  },
+  {
+   "id": 122,
+   "label": "3D scene generation & layout",
+   "area": 3
+  },
+  {
+   "id": 123,
+   "label": "Contrastive learning",
+   "area": 9
+  },
+  {
+   "id": 124,
+   "label": "CLIP prompt tuning",
+   "area": 2
+  },
+  {
+   "id": 125,
+   "label": "Video understanding (long video)",
+   "area": 2
+  },
+  {
+   "id": 126,
+   "label": "Object detection",
+   "area": 4
+  },
+  {
+   "id": 127,
+   "label": "Human motion generation & tracking",
+   "area": 4
+  },
+  {
+   "id": 128,
+   "label": "Kernel & ridge regression theory",
+   "area": 6
+  },
+  {
+   "id": 129,
+   "label": "Multimodal reasoning (MLLM chain-of-thought)",
+   "area": 2
+  },
+  {
+   "id": 130,
+   "label": "LLM routing",
+   "area": 0
+  },
+  {
+   "id": 131,
+   "label": "Mutual information, probabilistic circuits & neurosymbolic",
+   "area": 7
+  },
+  {
+   "id": 132,
+   "label": "LLM knowledge, hallucination & reliability",
+   "area": 0
+  },
+  {
+   "id": 133,
+   "label": "Learned image & video compression",
+   "area": 4
+  },
+  {
+   "id": 134,
+   "label": "Multi-agent LLM systems",
+   "area": 0
+  },
+  {
+   "id": 135,
+   "label": "Multi-task & multi-objective optimization",
+   "area": 9
+  },
+  {
+   "id": 136,
+   "label": "Scaling laws",
+   "area": 6
+  },
+  {
+   "id": 137,
+   "label": "Model merging",
+   "area": 1
+  },
+  {
+   "id": 138,
+   "label": "Biomedical foundation models (EEG, pathology)",
+   "area": 11
+  },
+  {
+   "id": 139,
+   "label": "Causal discovery & identifiability",
+   "area": 7
+  },
+  {
+   "id": 140,
+   "label": "Recurrent networks & computational neuroscience",
+   "area": 11
+  },
+  {
+   "id": 141,
+   "label": "Temporal point processes & event sequences",
+   "area": 7
+  },
+  {
+   "id": 142,
+   "label": "Gradient-descent dynamics & implicit bias",
+   "area": 6
+  },
+  {
+   "id": 143,
+   "label": "Hallucination in vision-language models",
+   "area": 2
+  },
+  {
+   "id": 144,
+   "label": "Molecule generation",
+   "area": 11
+  },
+  {
+   "id": 145,
+   "label": "Data selection, valuation & spurious correlations",
+   "area": 8
+  },
+  {
+   "id": 146,
+   "label": "RL for LLM agents: policy optimization & credit assignment",
+   "area": 0
+  },
+  {
+   "id": 147,
+   "label": "RL exploration & reward design",
+   "area": 5
+  },
+  {
+   "id": 148,
+   "label": "Distributed & decentralized optimization",
+   "area": 6
+  },
+  {
+   "id": 149,
+   "label": "Multi-view & deep clustering",
+   "area": 9
+  }
+ ]
+}

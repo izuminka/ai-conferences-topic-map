@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeurIPS 2026 topic map</title>
+<meta name="claude:search" content="An interactive map of NeurIPS 2026 accepted papers grouped into 150 topics, with each topic marked as hot, emerging, cooling or steady from its change in share since 2024. You pan and zoom a scatter of papers, switch to a size-versus-growth landscape, filter by novelty signals and awards, and open topic, rising-term and paper lists. A research trend explorer or conference paper atlas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one-screen atlas. Canvas map on the left, a tabbed reading panel on the right. Colour is spent only on data. */
+:root{--bg:#f3f4f6;--surface:#ffffff;--ink:#171a1f;--ink2:#5d6470;--line:#e3e5ea;--line2:#c3c7cf;--accent:#1f2a44;--hot:#f47230;--emg:#00b894;--cool:#257de0;--steady:#a3a8b2;--wash:#eef0f4;
+--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--cond:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0f12;--surface:#171a1f;--ink:#eceef2;--ink2:#9aa1ad;--line:#282c34;--line2:#464b56;--accent:#cfd8f2;--hot:#e76624;--emg:#00a888;--cool:#338ced;--steady:#636975;--wash:#1f232a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d0f12;--surface:#171a1f;--ink:#eceef2;--ink2:#9aa1ad;--line:#282c34;--line2:#464b56;--accent:#cfd8f2;--hot:#e76624;--emg:#00a888;--cool:#338ced;--steady:#636975;--wash:#1f232a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);display:flex;flex-direction:column}
+button,input,select{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:12px 16px 10px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline}
+.top h1{font:600 19px/1.2 var(--cond);margin:0;letter-spacing:.01em;text-wrap:balance}
+.top p{margin:0;color:var(--ink2);font-size:12.5px;max-width:96ch}
+.top p b{color:var(--ink);font-weight:500}
+.controls{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.grp{display:flex;align-items:center;gap:6px}
+.grp>span{font-size:11.5px;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:7px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:4px 10px;cursor:pointer;font-size:13px;border-right:1px solid var(--line2)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--surface)}
+.seg button:hover:not([aria-pressed="true"]){background:var(--wash)}
+.chk{display:inline-flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}
+#q{border:1px solid var(--line2);background:var(--surface);border-radius:7px;padding:4px 10px;flex:1 1 200px;min-width:160px;max-width:300px}
+</style>
+<header class="top">
+  <h1>NeurIPS 2026 topic map</h1>
+  <p id="sub">Loading papers…</p>
+</header>
+<div class="controls">
+  <div class="grp"><span>View</span><div class="seg" id="viewSeg"><button data-v="map" aria-pressed="true">Paper map</button><button data-v="land" aria-pressed="false">Topic landscape</button></div></div>
+  <div class="grp" id="colorGrp"><span>Colour</span><div class="seg" id="colorSeg"><button data-v="cls" aria-pressed="true">Topic status</button><button data-v="lift" aria-pressed="false">2026 concentration</button><button data-v="nov" aria-pressed="false">Novelty</button></div></div>
+  <div class="grp"><span>Papers</span><div class="seg" id="sigSeg"><button data-v="all" aria-pressed="true">All</button><button data-v="wave" aria-pressed="false" title="At least twice the expected share of 2026 papers among its 40 nearest neighbours">New wave</button><button data-v="lone" aria-pressed="false" title="Top 20% novelty, and not inside a 2026 wave">Lone novel</button><button data-v="incr" aria-pressed="false" title="Bottom 20% novelty and top 20% crowding">Crowded incremental</button></div></div>
+  <label class="chk"><input type="checkbox" id="awards"> Orals and spotlights only</label>
+  <input id="q" type="search" placeholder="Search title, author, institution" aria-label="Search papers">
+</div>
+
+<style>
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#stage{position:relative;min-height:320px;background:var(--surface);border-right:1px solid var(--line);overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#legend{position:absolute;left:12px;bottom:12px;background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;max-width:300px;pointer-events:none}
+#legend .row{display:flex;align-items:center;gap:7px;margin:2px 0}
+#legend i{width:10px;height:10px;border-radius:50%;flex:none}
+#legend .bar{height:8px;border-radius:4px;margin:4px 0 2px}
+#legend .ticks{display:flex;justify-content:space-between;color:var(--ink2);font-size:11px}
+#legend small{color:var(--ink2);display:block;margin-top:4px}
+#legend.land{top:8px;bottom:auto;left:60px;right:16px;max-width:none;display:flex;flex-wrap:wrap;gap:0 16px;border:0;background:none;padding:0;align-items:center}
+#legend.land small{margin:0}
+#zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:4px}
+#zoom button{width:30px;height:30px;border:1px solid var(--line2);background:var(--surface);border-radius:7px;cursor:pointer;font-size:16px;line-height:1}
+#tip{position:absolute;display:none;pointer-events:none;background:var(--ink);color:var(--surface);padding:7px 9px;border-radius:7px;font-size:12px;max-width:320px;z-index:5}
+#tip b{font-weight:600;display:block;margin-bottom:2px}
+#tip span{opacity:.8}
+</style>
+<main>
+<section id="stage" aria-label="Map of papers">
+  <canvas id="cv"></canvas>
+  <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zreset" aria-label="Reset view" title="Reset view">⟲</button></div>
+  <div id="legend"></div>
+  <div id="tip"></div>
+</section>
+
+<style>
+aside{display:flex;flex-direction:column;min-height:0;background:var(--surface)}
+.tabs{display:flex;border-bottom:1px solid var(--line);padding:0 8px;gap:2px;overflow-x:auto;flex:none}
+.tabs button{border:0;background:none;padding:9px 9px 8px;cursor:pointer;font-size:13px;color:var(--ink2);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:500}
+.pane{display:none;overflow:auto;padding:12px 14px 24px;flex:1;min-height:0}
+.pane.on{display:block}
+.hint{color:var(--ink2);font-size:12.5px;margin:0 0 10px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;border:1px solid var(--line2);border-radius:20px;padding:1px 8px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+table{border-collapse:collapse;width:100%;font-size:12.5px;table-layout:fixed}
+th:nth-child(2){width:40px}th:nth-child(3){width:54px}th:nth-child(4){width:52px}th:nth-child(5){width:52px}th:nth-child(6){width:60px}th:nth-child(7){width:58px}th:nth-child(8){width:56px}th:nth-child(9){width:68px}th:nth-child(10){width:72px}th:nth-child(11){width:44px}
+#p-topics table{min-width:690px}
+.mixbar{display:flex;gap:2px;height:8px;margin:6px 0 4px}.mixbar i{display:block;border-radius:2px;min-width:1px}.mixbar i:nth-child(1){background:var(--steady)}.mixbar i:nth-child(2){background:var(--ink2)}.mixbar i:nth-child(3){background:var(--accent)}
+th{position:sticky;top:-12px;background:var(--surface);text-align:right;font-weight:500;color:var(--ink2);padding:4px 4px;border-bottom:1px solid var(--line2);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th button{border:0;background:none;cursor:pointer;padding:0;color:inherit;font-weight:inherit}
+th button[data-on="1"]{color:var(--ink)}
+td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:hover,tbody tr.sel{background:var(--wash)}
+td.name{display:flex;gap:7px;align-items:baseline}
+td.name .dot{transform:translateY(-1px)}
+#areaSel{border:1px solid var(--line2);background:var(--surface);border-radius:7px;padding:3px 6px;margin-bottom:8px;max-width:100%}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:var(--surface)}
+.card h2{font:600 16px/1.25 var(--cond);margin:0 0 4px;text-wrap:balance}
+.card .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--ink2);font-size:12px;margin-bottom:8px}
+.card .x{float:right;border:1px solid var(--line2);background:none;border-radius:7px;cursor:pointer;padding:1px 8px;font-size:12px}
+.years{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;align-items:end;height:74px;margin:8px 0 2px}
+.years div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--ink2)}
+.years em{display:block;width:70%;background:var(--steady);border-radius:4px 4px 0 0;min-height:2px}
+.years div:last-child em{background:var(--accent)}
+.years b{font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:10px;font-size:12.5px}
+.kv div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding-bottom:3px}
+.kv span{color:var(--ink2)}
+.kv b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.small{font-size:12px;color:var(--ink2);margin:8px 0 0}
+.small b{color:var(--ink);font-weight:500}
+.listhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 6px;font-size:12.5px;color:var(--ink2)}
+.listhead select{border:1px solid var(--line2);background:var(--surface);border-radius:7px;padding:2px 6px}
+ul.papers{list-style:none;margin:0;padding:0}
+ul.papers li{padding:8px 0;border-bottom:1px solid var(--line)}
+ul.papers li.sel{background:var(--wash);margin:0 -8px;padding:8px}
+ul.papers li.empty{color:var(--ink2);border-bottom:0}
+ul.papers a.t{font-weight:500;text-decoration:none}
+ul.papers a.t:hover{text-decoration:underline}
+.pm{color:var(--ink2);font-size:12px;margin:2px 0 4px;overflow-wrap:anywhere}
+.badges{display:flex;flex-wrap:wrap;gap:4px;font-size:11px}
+.b{border:1px solid var(--line2);border-radius:5px;padding:0 5px;white-space:nowrap}
+.b.aw{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.b a{text-decoration:none}
+.more{margin:10px 0;border:1px solid var(--line2);background:none;border-radius:7px;padding:5px 12px;cursor:pointer}
+.item{display:block;width:100%;text-align:left;border:1px solid var(--line);background:none;border-radius:9px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
+.item:hover,.item.sel{background:var(--wash)}
+.item b{font-weight:500;display:block}
+.item span{color:var(--ink2);font-size:12px}
+.term{display:grid;grid-template-columns:minmax(0,1fr) 44px auto;gap:8px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:6px 2px;cursor:pointer}
+.term:hover,.term.sel{background:var(--wash)}
+.term b{font-weight:500;overflow-wrap:anywhere}
+.term small{color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mini{display:flex;align-items:flex-end;gap:2px;height:20px}
+.mini i{flex:1;background:var(--steady);border-radius:1px 1px 0 0;min-height:1px}
+.mini i:last-child{background:var(--accent)}
+.prose{max-width:64ch}
+.prose h3{font:600 14px/1.3 var(--cond);margin:16px 0 4px}
+.prose p,.prose li{font-size:13px;margin:0 0 8px}
+.prose ul{padding-left:18px;margin:0 0 8px}
+.prose a{text-underline-offset:2px}
+@media (max-width:900px){body{height:auto}main{grid-template-columns:1fr}#stage{height:62vh;border-right:0;border-bottom:1px solid var(--line)}aside{min-height:60vh}.pane{overflow:visible}th{top:0}}
+</style>
+<aside>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-t="topics" aria-selected="true">Topics</button>
+    <button role="tab" data-t="waves" aria-selected="false">New waves</button>
+    <button role="tab" data-t="terms" aria-selected="false">Rising terms</button>
+    <button role="tab" data-t="papers" aria-selected="false">Papers</button>
+    <button role="tab" data-t="method" aria-selected="false">How to read</button>
+  </div>
+  <div class="pane on" id="p-topics">
+    <p class="hint">150 topics found by clustering abstracts from 2023 to 2026. Change compares a topic's share of 2026 papers with its 2024–25 average; Trend is its share from 2023 to 2026. Select a row to see its papers on the map.</p>
+    <select id="areaSel" aria-label="Filter topics by area"></select>
+    <table><thead><tr>
+      <th><button data-k="label">Topic</button></th><th><button data-k="n26" title="Papers in the 2026 sample">2026</button></th><th><button data-k="g" title="Share of 2026 papers divided by average share in 2024–25">Change</button></th><th>Trend</th><th><button data-k="nov" title="Median novelty percentile of the topic's 2026 papers">Novelty</button></th><th><button data-k="crowd" title="Median crowding percentile of the topic's 2026 papers">Crowding</button></th><th><button data-k="indau" title="Share of a paper's authors who list a company, averaged over the topic's papers">Industry</button></th><th><button data-k="front" title="Share of papers with at least one author from a frontier lab, industry or university">Frontier</button></th><th><button data-k="spot" title="Spotlight papers in the 2026 sample; orals are counted separately">Spotlights</button></th><th><button data-k="spotshare" title="Spotlights divided by the topic's papers in the 2026 sample">Spotlight %</button></th><th><button data-k="oral" title="Oral papers in the 2026 sample">Orals</button></th>
+    </tr></thead><tbody id="tbody"></tbody></table>
+  </div>
+  <div class="pane" id="p-waves">
+    <p class="hint">Groups of 2026 papers that sit together in neighbourhoods at least 2.1 times richer in 2026 work than expected. Only 2.4% of 2025 papers reached that level against their own year, so these are the places where this year's new mass landed.</p>
+    <div id="waves"></div>
+  </div>
+  <div class="pane" id="p-terms">
+    <p class="hint">Words and phrases whose share of abstracts at least doubled against 2023–25, used by five or more institutions, and concentrated in a few topics (general writing-style words are filtered out). Counts are papers per year, 2023 to 2026.</p>
+    <div id="terms"></div>
+  </div>
+  <div class="pane" id="p-papers"><div id="selcard"></div><div class="listhead"><span id="count"></span><select id="psort" aria-label="Sort papers"><option value="nov">Most novel first</option><option value="aw">Awards first</option><option value="lift">Most 2026-concentrated first</option><option value="crowd">Most crowded first</option></select></div><ul class="papers" id="plist"></ul><button class="more" id="more" hidden>Show more</button></div>
+  <div class="pane" id="p-method"><div class="prose">
+    <h3>What the map shows</h3>
+    <p>Each dot is one NeurIPS 2026 paper. Dots that sit close together have abstracts that use similar technical vocabulary. A ring marks an oral or spotlight. Topic names were written by hand after reading each cluster's distinctive terms and sample titles.</p>
+    <h3>Coverage</h3>
+    <p id="cov"></p>
+    <h3>Topic status</h3>
+    <ul>
+      <li><b>Hot and crowding</b>: 55 or more papers in the sample (the largest quarter of topics), share at least 1.3 times its 2024–25 average, and the rise is larger than counting noise (z ≥ 2).</li>
+      <li><b>Emerging</b>: fewer than 55 papers, share at least 1.4 times its 2024–25 average, z ≥ 1.5. Counts are small, so treat these as leads.</li>
+      <li><b>Cooling</b>: share at most 0.7 times its 2024–25 average, z ≤ −2.</li>
+      <li><b>Steady</b>: everything else.</li>
+    </ul>
+    <p>With 150 topics tested, three or four would cross z = 2 by chance in each direction.</p>
+    <h3>Paper signals</h3>
+    <ul>
+      <li><b>Novelty</b>: average distance from a paper to its 10 nearest papers from NeurIPS 2023–25, as a percentile among 2026 papers. High means little earlier NeurIPS work reads like it. It also rises for unusual application domains, so it finds leads and does not judge quality.</li>
+      <li><b>Crowding</b>: average similarity to its 10 nearest 2026 papers, as a percentile. High means many near-twins this year. Novelty and crowding move in opposite directions (r = −0.81).</li>
+      <li><b>2026 concentration</b>: the share of a paper's 40 nearest neighbours across all four years that are from 2026, divided by the 31.6% expected. Above 2 means the neighbourhood barely existed before.</li>
+    </ul>
+    <h3>Community measures on topic cards</h3>
+    <p>Industry share of authors is the fraction of a paper's authors who list a company as their institution, averaged over the topic's papers. Institutions are sorted into companies and academic or public research bodies by name rules; 5% of author entries (independent researchers, non-profits, blanks and names the rules miss) are left out, and an author is counted by the institution listed on the paper. Paper mix splits papers into academia only, academia with industry, and industry only. Frontier-lab share counts papers with at least one author from a shortlist of industry labs (Google and DeepMind, OpenAI, Anthropic, Meta, Microsoft, Apple, NVIDIA, Amazon, xAI) or universities (Stanford, MIT, UC Berkeley, Carnegie Mellon, Princeton, Harvard, University of Washington, Cornell, NYU, Toronto and the Vector Institute, Mila and Université de Montréal, Oxford, Cambridge, ETH Zurich, EPFL, Tsinghua, Peking University). The shortlist is a judgement call. New-entrant papers have no institution that published in the topic at NeurIPS 2023–25. Citation pull is the mean within-year citation percentile of the topic's 2023–24 papers, from a Google Scholar snapshot in the source data; it is coarse and unavailable for topics that barely existed then. The source has no citation counts for 2025 or 2026 papers.</p>
+    <h3>How this follows the literature on emergence</h3>
+    <p>The measures follow the attributes that scientometrics uses for emerging topics: novelty, fast growth, a coherent and persistent community, and impact (<a href="https://doi.org/10.1016/j.respol.2015.06.006" target="_blank" rel="noopener">Rotolo 2015</a>, abstract only). The rising-term screen adapts the thresholds of the Emergence Score (<a href="https://doi.org/10.1016/j.techfore.2018.04.016" target="_blank" rel="noopener">Porter 2019</a>): minimum record count, at least a 2:1 rise against the base period, under 15% of base-period records, and more than one independent group. Cluster-level growth and newness follow <a href="https://doi.org/10.1016/j.respol.2014.02.005" target="_blank" rel="noopener">Small 2014</a> (abstract only). On crowding, <a href="https://doi.org/10.1073/pnas.2021636118" target="_blank" rel="noopener">Chu 2021</a> (abstract only) reports that very large fields concentrate attention on established work. Early citation counts are weak guides to long-run impact (<a href="https://doi.org/10.1073/pnas.1424329112" target="_blank" rel="noopener">Ke 2015</a>, abstract only), which is one reason this page leans on growth and text signals for a conference that ended this week.</p>
+    <h3>Known limits</h3>
+    <ul>
+      <li>Similarity uses word statistics of abstracts (latent semantic analysis), because no neural embedding model was reachable where this was built. Topical words drive it; common writing-style words were removed after they were found to make 2026 abstracts look alike.</li>
+      <li>Only NeurIPS is covered. A topic that looks new here may be established at ICLR, ICML, ACL or CVPR.</li>
+      <li>Institution names come from the source's normalisation and are imperfect.</li>
+    </ul>
+  </div></div>
+</aside>
+</main>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CL={hot:'Hot and crowding',emerging:'Emerging',cooling:'Cooling',steady:'Steady'},CV={hot:'--hot',emerging:'--emg',cooling:'--cool',steady:'--steady'};
+const ST=['Poster','Spotlight','Oral'],TR=['Main track','Evaluations & Datasets','Position'];
+let P=[],T=[],META={},POCK=[],TERMS=[],vis,order=[];
+const S={view:'map',color:'cls',signal:'all',awards:false,q:'',sel:null,tab:'topics',sort:'g',dir:-1,area:-1,psort:'nov',limit:100,paper:-1};
+const V={k:1,tx:0,ty:0};
+const cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage'),tip=$('#tip');
+let W=0,H=0,dpr=1,s0=1,ox=0,oy=0,labelBoxes=[],bubbles=[],C={};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function readColors(){C={surface:css('--surface'),ink:css('--ink'),ink2:css('--ink2'),line:css('--line'),line2:css('--line2'),hot:css('--hot'),emerging:css('--emg'),cooling:css('--cool'),steady:css('--steady'),accent:css('--accent')};
+  C.cond=css('--cond')||'sans-serif';C.sans=css('--sans')||'sans-serif';C.dark=getComputedStyle(document.documentElement).colorScheme.includes('dark');
+  C.seq=C.dark?['#1b3a63','#338ced','#cce3fd']:['#cce3fd','#519ced','#0e3d7e'];
+  C.div=C.dark?['#338ced','#4b505a','#eb6263']:['#257de0','#c6c9d0','#ec4647'];}
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function ramp(stops,t){t=Math.max(0,Math.min(1,t));const n=stops.length-1,i=Math.min(n-1,Math.floor(t*n)),f=t*n-i,a=hex(stops[i]),b=hex(stops[i+1]);return 'rgb('+a.map((v,j)=>Math.round(v+(b[j]-v)*f)).join(',')+')';}
+function colorOf(p){if(S.color==='cls')return C[T[p[2]].cls];if(S.color==='nov')return ramp(C.seq,p[5]/100);return ramp(C.div,(Math.log2(Math.max(p[7],.2))+1.5)/3);}
+function passes(p){if(S.awards&&p[3]===0)return false;if(S.signal==='wave'&&p[7]<2)return false;if(S.signal==='lone'&&!(p[5]>=80&&p[7]<1.5))return false;if(S.signal==='incr'&&!(p[5]<=20&&p[6]>=80))return false;if(S.q&&!p.hay.includes(S.q))return false;return true;}
+function inSel(p,i){const s=S.sel;if(!s)return true;if(s.type==='topic')return p[2]===s.id;if(s.type==='pocket')return p[9]===s.id;return s.set.has(i);}
+function recompute(){for(let i=0;i<P.length;i++){const p=P[i];vis[i]=passes(p)?(inSel(p,i)?2:1):0;}}
+function resize(){const r=stage.getBoundingClientRect();W=r.width;H=r.height;dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;s0=Math.min((W-50)/1000,(H-50)/1000);ox=(W-1000*s0)/2;oy=(H-1000*s0)/2;draw();}
+const sx=x=>(ox+x*s0)*V.k+V.tx,sy=y=>(oy+y*s0)*V.k+V.ty;
+function draw(){if(!P.length)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);S.view==='map'?drawMap():drawLand();}
+function drawMap(){
+  const r=Math.max(1.5,Math.min(4.5,1.55*Math.sqrt(V.k)));
+  for(const lvl of [0,1,2]){ctx.globalAlpha=lvl===0?.35:lvl===1?.22:.9;
+    for(const i of order){if(vis[i]!==lvl)continue;const p=P[i],x=sx(p[0]),y=sy(p[1]);if(x<-5||y<-5||x>W+5||y>H+5)continue;
+      ctx.fillStyle=lvl===0?C.line:colorOf(p);ctx.beginPath();ctx.arc(x,y,lvl===0?r*.8:r,0,6.283);ctx.fill();}}
+  ctx.globalAlpha=1;ctx.strokeStyle=C.ink;ctx.lineWidth=1.1;
+  for(const i of order){const p=P[i];if(vis[i]!==2||p[3]===0)continue;const x=sx(p[0]),y=sy(p[1]);if(x<0||y<0||x>W||y>H)continue;ctx.beginPath();ctx.arc(x,y,r+1.8,0,6.283);ctx.stroke();}
+  if(S.paper>=0){const p=P[S.paper];ctx.strokeStyle=C.ink;ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(sx(p[0]),sy(p[1]),r+5,0,6.283);ctx.stroke();}
+  drawMapLabels();
+}
+function hit(b,boxes){for(const o of boxes)if(b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1])return true;return false;}
+function put(text,x,y,size,weight,color,boxes,dot,force){ctx.font=weight+' '+size+'px '+C.cond;const w=ctx.measureText(text).width+(dot?11:0),h=size*1.3;
+  if(force){x=Math.min(Math.max(x,w/2+8),W-w/2-8);y=Math.min(Math.max(y,h/2+6),H-h/2-6);}
+  const b=[x-w/2-3,y-h/2-2,x+w/2+3,y+h/2+2];if(!force&&(hit(b,boxes)||b[0]<2||b[2]>W-2||b[1]<2||b[3]>H-2))return null;boxes.push(b);
+  ctx.textBaseline='middle';ctx.textAlign='left';const tx=x-w/2+(dot?11:0);ctx.lineJoin='round';ctx.lineWidth=3.5;ctx.strokeStyle=C.surface;ctx.strokeText(text,tx,y);ctx.fillStyle=color;ctx.fillText(text,tx,y);
+  if(dot){ctx.fillStyle=dot;ctx.beginPath();ctx.arc(x-w/2+4,y,3.6,0,6.283);ctx.fill();ctx.strokeStyle=C.surface;ctx.lineWidth=1;ctx.stroke();}
+  return b;}
+const short=l=>l.split(/[:(]/)[0].trim();
+function drawMapLabels(){const boxes=[];labelBoxes=[];
+  const selT=S.sel&&S.sel.type==='topic'?S.sel.id:-1;
+  if(selT>=0){const t=T[selT],b=put(t.label,sx(t.cx),sy(t.cy)-14,14,600,C.ink,boxes,C[t.cls],true);labelBoxes.push({b,id:t.id});}
+  if(V.k<1.5&&!S.sel){for(const a of META.areaPos){put(a.name.toUpperCase(),sx(a.x),sy(a.y),10.5,600,C.ink2,boxes,null);}}
+  const cand=T.filter(t=>t.id!==selT&&(S.area<0||t.area===S.area)).sort((a,b)=>((b.cls!=='steady')-(a.cls!=='steady'))||b.n[3]-a.n[3]);
+  const limit=Math.round(18*Math.pow(V.k,1.6));let n=0;
+  for(const t of cand){if(n>=limit)break;const x=sx(t.cx),y=sy(t.cy);if(x<0||y<0||x>W||y>H)continue;
+    const b=put(V.k<2.2?short(t.label):t.label,x,y,V.k<1.6?11.5:12.5,500,S.sel&&selT<0?C.ink2:C.ink,boxes,S.color==='cls'?C[t.cls]:null);if(b){labelBoxes.push({b,id:t.id});n++;}}
+}
+// ---- landscape
+const LX=[-1.05,.56],LY=[-2.3,3.25];
+function drawLand(){const m={l:64,r:20,t:62,b:46},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  const X=s=>m.l+(Math.log10(s)-LX[0])/(LX[1]-LX[0])*pw,Y=g=>m.t+(1-(Math.log2(g)-LY[0])/(LY[1]-LY[0]))*ph;
+  ctx.font='11.5px '+C.sans;ctx.lineWidth=1;ctx.textBaseline='middle';
+  for(const g of [.25,.5,1,2,4,8]){const y=Y(g);ctx.strokeStyle=g===1?C.line2:C.line;ctx.beginPath();ctx.moveTo(m.l,y);ctx.lineTo(W-m.r,y);ctx.stroke();ctx.fillStyle=C.ink2;ctx.textAlign='right';ctx.fillText(g+'×',m.l-8,y);}
+  ctx.textAlign='center';for(const s of [.1,.2,.5,1,2,3]){const x=X(s);ctx.strokeStyle=C.line;ctx.beginPath();ctx.moveTo(x,m.t);ctx.lineTo(x,H-m.b);ctx.stroke();ctx.fillStyle=C.ink2;ctx.fillText(s+'%',x,H-m.b+14);}
+  const xq=X(META.q75/META.n[2026]*100);ctx.strokeStyle=C.line2;ctx.beginPath();ctx.moveTo(xq,m.t);ctx.lineTo(xq,H-m.b);ctx.stroke();
+  ctx.fillStyle=C.ink2;ctx.fillText('Share of NeurIPS 2026 papers (log scale)',m.l+pw/2,H-12);
+  ctx.save();ctx.translate(14,m.t+ph/2);ctx.rotate(-Math.PI/2);ctx.fillText('Share vs 2024–25 average (log scale)',0,0);ctx.restore();
+  const boxes=[];ctx.font='600 11px '+C.cond;
+  for(const [txt,right,top] of [['SMALL AND RISING',0,1],['LARGE AND RISING',1,1],['LARGE AND FALLING',1,0],['SMALL AND FALLING',0,0]]){const w=ctx.measureText(txt).width,x=right?W-m.r-8-w:m.l+8,y=top?m.t+10:H-m.b-10;ctx.textAlign='left';ctx.fillStyle=C.ink2;ctx.fillText(txt,x,y);boxes.push([x-4,y-9,x+w+4,y+9]);}
+  bubbles=[];const selT=S.sel&&S.sel.type==='topic'?S.sel.id:-1;
+  const list=T.filter(t=>S.area<0||t.area===S.area).sort((a,b)=>b.n[3]-a.n[3]);
+  for(const t of list){const x=X(Math.max(t.share,.09)),y=Y(Math.min(Math.max(t.g,.21),9.3)),r=Math.max(3,Math.sqrt(t.n[3])*1.05);
+    ctx.globalAlpha=selT>=0&&selT!==t.id?.3:.85;ctx.fillStyle=C[t.cls];ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=t.id===selT?2.4:1.5;ctx.strokeStyle=t.id===selT?C.ink:C.surface;ctx.stroke();bubbles.push({x,y,r,id:t.id});}
+  labelBoxes=[];
+  const lab=list.filter(t=>t.id===selT||t.cls==='hot'||t.cls==='emerging'||(t.cls==='cooling'&&t.g<.52)||t.n[3]>=100).sort((a,b)=>(b.id===selT)-(a.id===selT)||Math.abs(Math.log2(b.g))-Math.abs(Math.log2(a.g)));
+  for(const t of lab){const bb=bubbles.find(b=>b.id===t.id);const txt=short(t.label),wt=t.id===selT?600:500;ctx.font=wt+' 11.5px '+C.cond;const w=ctx.measureText(txt).width;let b=null;
+    for(const [x,y] of [[bb.x,bb.y-bb.r-9],[bb.x,bb.y+bb.r+10],[bb.x+bb.r+9+w/2,bb.y],[bb.x-bb.r-9-w/2,bb.y]]){b=put(txt,x,y,11.5,wt,C.ink,boxes,null,false);if(b)break;}
+    if(!b&&t.id===selT)b=put(txt,bb.x,bb.y-bb.r-9,11.5,wt,C.ink,boxes,null,true);if(b)labelBoxes.push({b,id:t.id});}
+}
+// ---- legend
+function legend(){const L=$('#legend');let h='';L.classList.toggle('land',S.view==='land');
+  if(S.view==='land'||S.color==='cls'){const n={hot:0,emerging:0,cooling:0,steady:0};T.forEach(t=>n[t.cls]++);
+    h=Object.keys(CL).map(k=>`<div class="row"><i style="background:var(${CV[k]})"></i>${CL[k]} <span style="color:var(--ink2)">${n[k]} topics</span></div>`).join('');
+    h+=S.view==='land'?'<small>Bubble area follows the number of 2026 papers. The vertical line marks the largest quarter of topics.</small>':'<small>Ring: oral or spotlight.</small>';}
+  else if(S.color==='lift'){h=`<div>Share of nearest neighbours from 2026</div><div class="bar" style="background:linear-gradient(90deg,${C.div.join(',')})"></div><div class="ticks"><span>0.35× expected</span><span>expected</span><span>2.8×</span></div><small>Ring: oral or spotlight.</small>`;}
+  else{h=`<div>Novelty against NeurIPS 2023–25</div><div class="bar" style="background:linear-gradient(90deg,${C.seq.join(',')})"></div><div class="ticks"><span>reads like earlier work</span><span>unlike it</span></div><small>Ring: oral or spotlight.</small>`;}
+  L.innerHTML=h;}
+// ---- side panel
+const fmtx=g=>(g>=10?g.toFixed(0):g.toFixed(2))+'×',pc=v=>Math.round(v*100)+'%';
+function spark(t){const s=t.n.map((n,i)=>n/META.n[2023+i]),mx=Math.max(...s,1e-9),pts=s.map((v,i)=>[3+i*13,17-v/mx*14]);
+  return `<svg width="46" height="20" viewBox="0 0 46 20" aria-hidden="true"><polyline fill="none" stroke="var(--ink2)" stroke-width="1.4" points="${pts.map(p=>p.join(',')).join(' ')}"/><circle cx="${pts[3][0]}" cy="${pts[3][1]}" r="2.4" fill="var(--ink)"/></svg>`;}
+function renderTopics(){const k=S.sort,val=t=>k==='label'?t.label:k==='n26'?t.n[3]:t[k];
+  const rows=T.filter(t=>S.area<0||t.area===S.area).sort((a,b)=>k==='label'?a.label.localeCompare(b.label)*-S.dir:(val(a)-val(b))*S.dir);
+  const selT=S.sel&&S.sel.type==='topic'?S.sel.id:-1;
+  $('#tbody').innerHTML=rows.map(t=>`<tr data-id="${t.id}" tabindex="0" class="${t.id===selT?'sel':''}"><td class="name"><i class="dot" style="background:var(${CV[t.cls]})" title="${CL[t.cls]}"></i><span>${esc(t.label)}</span></td><td>${t.n[3]}</td><td>${fmtx(t.g)}</td><td>${spark(t)}</td><td>${Math.round(t.nov)}</td><td>${Math.round(t.crowd)}</td><td>${pc(t.indau)}</td><td>${pc(t.front)}</td><td>${t.spot}</td><td>${(t.spotshare*100).toFixed(1)}%</td><td>${t.oral}</td></tr>`).join('');
+  $$('th button').forEach(b=>b.dataset.on=b.dataset.k===k?1:0);}
+function topicCard(t){const o=META.overall,mx=Math.max(...t.n.map((n,i)=>n/META.n[2023+i]));
+  return `<div class="card"><button class="x" id="clr">Clear</button><h2>${esc(t.label)}</h2><div class="meta"><span class="pill"><i class="dot" style="background:var(${CV[t.cls]})"></i>${CL[t.cls]}</span><span>${esc(META.areas[t.area])}</span></div>
+  <div class="years">${t.n.map((n,i)=>{const s=n/META.n[2023+i];return `<div><b>${n}</b><em style="height:${Math.max(2,s/mx*38)}px"></em>${2023+i} · ${(s*100).toFixed(1)}%</div>`}).join('')}</div>
+  <div class="kv"><div><span>Share change</span><b>${fmtx(t.g)} (z ${t.z>0?'+':''}${t.z.toFixed(1)})</b></div><div><span>Orals, spotlights</span><b>${t.oral} + ${t.spot} of ${t.n[3]}</b></div>
+  <div><span>Novelty, median</span><b>${Math.round(t.nov)} / 100</b></div><div><span>Crowding, median</span><b>${Math.round(t.crowd)} / 100</b></div>
+  <div><span>2026 concentration</span><b>${t.lift.toFixed(2)}×</b></div><div><span>New-entrant papers</span><b>${pc(t.newent)}</b></div>
+  <div><span>Industry share of authors (all ${pc(o.indau)})</span><b>${pc(t.indau)}</b></div><div><span>Frontier labs (all ${pc(o.front)})</span><b>${pc(t.front)}</b></div>
+  <div><span>Institutions</span><b>${t.ninst}</b></div><div><span>Citation pull 2023–24</span><b>${t.cite==null?'n/a':Math.round(t.cite)+' / 100'}</b></div></div>
+  <p class="small"><b>Paper mix</b> academia only ${pc(t.split[0])} · academia with industry ${pc(t.split[1])} · industry only ${pc(t.split[2])}</p><div class="mixbar" aria-hidden="true">${t.split.map(v=>`<i style="flex:${Math.max(v,.004)}"></i>`).join('')}</div><p class="small">All papers: ${pc(o.split[0])} · ${pc(o.split[1])} · ${pc(o.split[2])}</p><p class="small"><b>Frontier labs</b> industry labs on ${pc(t.fsplit[0])} of papers · universities on ${pc(t.fsplit[1])} (all papers: ${pc(o.fsplit[0])} · ${pc(o.fsplit[1])})</p><p class="small"><b>Most papers from</b> ${t.top.map(esc).join(', ')}</p><p class="small"><b>Distinctive terms</b> ${t.terms.map(esc).join(', ')}</p></div>`;}
+function selCard(){const s=S.sel;if(!s)return '';if(s.type==='topic')return topicCard(T[s.id]);
+  if(s.type==='pocket'){const p=POCK[s.id];return `<div class="card"><button class="x" id="clr">Clear</button><h2>${esc(p.label)}</h2><div class="meta"><span>New wave inside</span><button class="pill" data-topic="${p.topic}" style="cursor:pointer;background:none">${esc(T[p.topic].label)}</button></div><p class="small"><b>${p.n} papers</b> from ${p.ninst} institutions, ${p.hl} orals or spotlights</p><p class="small"><b>Distinctive terms</b> ${p.terms.map(esc).join(', ')}</p></div>`;}
+  const t=TERMS[s.id];return `<div class="card"><button class="x" id="clr">Clear</button><h2>“${esc(t.term)}”</h2><p class="small"><b>Papers per year</b> ${t.n.map((n,i)=>(2023+i)+': '+n).join(' · ')}</p><p class="small"><b>${t.ratio}× the 2023–25 share</b>, ${t.ninst} institutions in 2026, mostly in ${esc(T[t.topic].label)}</p></div>`;}
+function sorted(){const idx=[];for(let i=0;i<P.length;i++)if(vis[i]===2)idx.push(i);const k=S.psort;
+  idx.sort((a,b)=>k==='nov'?P[b][5]-P[a][5]:k==='crowd'?P[b][6]-P[a][6]:k==='lift'?P[b][7]-P[a][7]:(P[b][3]-P[a][3])||(P[b][5]-P[a][5]));return idx;}
+function filterNames(){const a=[];if(S.signal!=='all')a.push({wave:'New wave',lone:'Lone novel',incr:'Crowded incremental'}[S.signal]);if(S.awards)a.push('Orals and spotlights only');if(S.q)a.push('search \u201c'+S.q+'\u201d');return a;}
+function clearFilters(){S.signal='all';S.awards=false;S.q='';$$('#sigSeg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v==='all'));$('#awards').checked=false;$('#q').value='';S.limit=100;update();}
+function renderPapers(){$('#selcard').innerHTML=selCard();const idx=sorted();
+  const f=filterNames();let tot=0;for(let i=0;i<P.length;i++)if(inSel(P[i],i))tot++;
+  $('#count').textContent=f.length?idx.length.toLocaleString()+' of '+tot.toLocaleString()+' papers match '+f.join(' + '):idx.length.toLocaleString()+(idx.length===1?' paper':' papers')+(S.sel?' in this selection':' in the sample');
+  if(!idx.length&&f.length){$('#plist').innerHTML='<li class="empty">None of the '+tot.toLocaleString()+' papers here match the active filter: '+esc(f.join(' + '))+'.<br><button class="more" id="clrf">Show all '+tot.toLocaleString()+' papers</button></li>';$('#more').hidden=true;return;}
+  $('#plist').innerHTML=idx.slice(0,S.limit).map(i=>{const p=P[i];return `<li data-i="${i}" class="${i===S.paper?'sel':''}"><a class="t" href="https://openreview.net/forum?id=${encodeURIComponent(p[13])}" target="_blank" rel="noopener">${esc(p[10])}</a><div class="pm">${esc(p[11])} · ${esc(p[12])}</div><div class="badges">${p[3]?`<span class="b aw">${ST[p[3]]}</span>`:''}<span class="b" title="Novelty percentile">Novelty ${p[5]}</span><span class="b" title="Crowding percentile">Crowding ${p[6]}</span><span class="b" title="Share of nearest neighbours from 2026, against expected">2026 conc. ${p[7].toFixed(1)}×</span>${p[4]?`<span class="b">${TR[p[4]]}</span>`:''}${p[15]>0?`<span class="b" title="Authors listing a company, of authors with a classified institution">Industry ${p[15]} of ${p[16]} authors</span>`:''}${p[8]?`<span class="b">Frontier: ${p[8]===3?'industry + university':p[8]===2?'industry lab':'university'}</span>`:''}${S.sel&&S.sel.type==='topic'?'':`<span class="b"><a href="#" data-topic="${p[2]}">${esc(short(T[p[2]].label))}</a></span>`}<span class="b"><a href="https://neurips.cc/virtual/2026/poster/${p[14]}" target="_blank" rel="noopener">NeurIPS page</a></span></div></li>`}).join('');
+  $('#more').hidden=idx.length<=S.limit;}
+function renderWaves(){const sel=S.sel&&S.sel.type==='pocket'?S.sel.id:-1;$('#waves').innerHTML=POCK.map(p=>`<button class="item ${p.id===sel?'sel':''}" data-id="${p.id}"><b>${esc(p.label)}</b><span>${p.n} papers · ${p.ninst} institutions · in ${esc(short(T[p.topic].label))}</span></button>`).join('');}
+function renderTerms(){const sel=S.sel&&S.sel.type==='term'?S.sel.id:-1;$('#terms').innerHTML=TERMS.map((t,i)=>{const mx=Math.max(...t.n);return `<button class="term ${i===sel?'sel':''}" data-id="${i}"><b>${esc(t.term)}${t.new?' <span class="pill">new in 2026</span>':''}</b><span class="mini">${t.n.map(n=>`<i style="height:${Math.max(1,n/mx*20)}px"></i>`).join('')}</span><small>${t.n.join(' · ')} &nbsp; ${t.ratio}×</small></button>`}).join('');}
+function setTab(t){S.tab=t;$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));}
+function update(panel=true){recompute();draw();legend();if(panel){renderTopics();renderWaves();renderTerms();renderPapers();}}
+function select(sel,goto=true){S.sel=sel;S.limit=100;if(!sel)S.paper=-1;update();if(goto&&sel)setTab('papers');}
+function focusTopic(id){const t=T[id];if(S.view!=='map')return;V.k=Math.max(V.k,2.6);V.tx=W/2-(ox+t.cx*s0)*V.k;V.ty=H/2-(oy+t.cy*s0)*V.k;}
+const selTopic=(id,focus)=>{if(focus)focusTopic(id);select({type:'topic',id});};
+// ---- interaction
+function seg(id,key,after){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;$$(id+' button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(after)after();S.limit=100;update();});}
+seg('#viewSeg','view',()=>{$('#colorGrp').style.visibility=S.view==='map'?'visible':'hidden';$('#zoom').style.display=S.view==='map'?'flex':'none';cv.style.cursor=S.view==='map'?'grab':'default';});
+seg('#colorSeg','color');seg('#sigSeg','signal');
+$('#awards').addEventListener('change',e=>{S.awards=e.target.checked;update();});
+let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value.trim().toLowerCase();S.limit=100;update();if(S.q)setTab('papers');},160);});
+$('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t);});
+$('#tbody').addEventListener('click',e=>{const r=e.target.closest('tr');if(r)selTopic(+r.dataset.id,true);});
+$('#tbody').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest('tr');if(r)selTopic(+r.dataset.id,true);}});
+$('thead').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.sort===b.dataset.k)S.dir=-S.dir;else{S.sort=b.dataset.k;S.dir=-1;}renderTopics();});
+$('#areaSel').addEventListener('change',e=>{S.area=+e.target.value;renderTopics();draw();});
+$('#waves').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select({type:'pocket',id:+b.dataset.id});});
+$('#terms').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const id=+b.dataset.id;select({type:'term',id,set:new Set(TERMS[id].docs)});}});
+$('#p-papers').addEventListener('click',e=>{if(e.target.id==='clr'){select(null);return;}if(e.target.id==='clrf'){clearFilters();return;}const tb=e.target.closest('[data-topic]');if(tb){e.preventDefault();selTopic(+tb.dataset.topic,true);return;}
+  const li=e.target.closest('li[data-i]');if(li&&!e.target.closest('a')){S.paper=+li.dataset.i;$$('#plist li').forEach(x=>x.classList.toggle('sel',x===li));draw();}});
+$('#psort').addEventListener('change',e=>{S.psort=e.target.value;S.limit=100;renderPapers();});
+$('#more').addEventListener('click',()=>{S.limit+=150;renderPapers();});
+function zoomAt(cx,cy,f){const k=Math.max(.8,Math.min(14,V.k*f));V.tx=cx-(cx-V.tx)*k/V.k;V.ty=cy-(cy-V.ty)*k/V.k;V.k=k;draw();}
+$('#zin').onclick=()=>zoomAt(W/2,H/2,1.5);$('#zout').onclick=()=>zoomAt(W/2,H/2,1/1.5);$('#zreset').onclick=()=>{V.k=1;V.tx=V.ty=0;draw();};
+cv.addEventListener('wheel',e=>{if(S.view!=='map')return;e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-e.deltaY*.0016));},{passive:false});
+const ptrs=new Map();let drag=null,pinch=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);drag={x:e.clientX,y:e.clientY,tx:V.tx,ty:V.ty,moved:0};if(ptrs.size===2){const a=[...ptrs.values()];pinch=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);}});
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+  if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptrs.size===2&&S.view==='map'){const a=[...ptrs.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pinch)zoomAt((a[0][0]+a[1][0])/2-r.left,(a[0][1]+a[1][1])/2-r.top,d/pinch);pinch=d;if(drag)drag.moved=9;return;}
+  if(drag&&ptrs.size===1){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved=Math.max(drag.moved,Math.abs(dx)+Math.abs(dy));if(S.view==='map'&&drag.moved>3){V.tx=drag.tx+dx;V.ty=drag.ty+dy;draw();tip.style.display='none';}return;}
+  hover(mx,my);});
+function endPtr(e){ptrs.delete(e.pointerId);pinch=0;if(drag&&drag.moved<=3){const r=cv.getBoundingClientRect();click(e.clientX-r.left,e.clientY-r.top);}if(!ptrs.size)drag=null;}
+cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);drag=null;});
+cv.addEventListener('pointerleave',()=>tip.style.display='none');
+function nearest(mx,my){let best=-1,bd=144;for(let i=0;i<P.length;i++){if(vis[i]===0)continue;const dx=sx(P[i][0])-mx,dy=sy(P[i][1])-my,d=dx*dx+dy*dy-(vis[i]===2?20:0);if(d<bd){bd=d;best=i;}}return best;}
+const labelAt=(mx,my)=>{for(const l of labelBoxes)if(l.b&&mx>=l.b[0]&&mx<=l.b[2]&&my>=l.b[1]&&my<=l.b[3])return l.id;return -1;};
+const bubbleAt=(mx,my)=>{let best=-1,bd=1e9;for(const b of bubbles){const d=Math.hypot(b.x-mx,b.y-my);if(d<=Math.max(b.r,8)&&d<bd){bd=d;best=b.id;}}return best;};
+function showTip(html,mx,my){tip.innerHTML=html;tip.style.display='block';const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.max(6,Math.min(W-tw-6,mx+14))+'px';tip.style.top=Math.max(6,Math.min(H-th-6,my+14))+'px';}
+function topicTip(t){return `<b>${esc(t.label)}</b><span>${CL[t.cls]} · ${t.n[3]} papers · share ${fmtx(t.g)} vs 2024–25<br>Papers per year: ${t.n.join(' → ')}</span>`;}
+function hover(mx,my){if(S.view==='land'){const id=bubbleAt(mx,my);if(id>=0){showTip(topicTip(T[id]),mx,my);cv.style.cursor='pointer';}else{tip.style.display='none';cv.style.cursor='default';}return;}
+  const l=labelAt(mx,my);if(l>=0){showTip(topicTip(T[l]),mx,my);cv.style.cursor='pointer';return;}
+  const i=nearest(mx,my);if(i>=0){const p=P[i];showTip(`<b>${esc(p[10])}</b><span>${esc(T[p[2]].label)}<br>${p[3]?ST[p[3]]+' · ':''}Novelty ${p[5]} · Crowding ${p[6]} · 2026 conc. ${p[7].toFixed(1)}×<br>${esc(p[12])}</span>`,mx,my);cv.style.cursor='pointer';}else{tip.style.display='none';cv.style.cursor='grab';}}
+function click(mx,my){if(S.view==='land'){const id=bubbleAt(mx,my);id>=0?selTopic(id):select(null);return;}
+  const l=labelAt(mx,my);if(l>=0){selTopic(l);return;}
+  const i=nearest(mx,my);if(i>=0){S.paper=i;if(!S.sel||vis[i]!==2)S.sel={type:'topic',id:P[i][2]};S.limit=1e5;update();setTab('papers');const li=$(`#plist li[data-i="${i}"]`);if(li)li.scrollIntoView({block:'center'});}else select(null,false);}
+// ---- boot
+const get=f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.json();});
+Promise.all([get('papers.json'),get('topics.json'),get('extras.json')]).then(([p,t,x])=>{P=p;T=t;META=x.find(r=>r.kind==='meta');POCK=x.filter(r=>r.kind==='pocket');
+  TERMS=x.filter(r=>r.kind==='term'&&!/increasingly|existing|average/.test(r.term));
+  P.forEach(q=>{q.hay=(q[10]+' '+q[11]+' '+q[12]).toLowerCase();});T.forEach(t=>{t.spot=0;t.oral=0;});P.forEach(q=>{if(q[3]===1)T[q[2]].spot++;else if(q[3]===2)T[q[2]].oral++;});T.forEach(t=>{t.spotshare=t.n[3]?t.spot/t.n[3]:0;});vis=new Uint8Array(P.length);
+  const rank={steady:0,cooling:1,hot:2,emerging:3};order=P.map((_,i)=>i).sort((a,b)=>(rank[T[P[a][2]].cls]-rank[T[P[b][2]].cls])||(P[a][3]-P[b][3]));
+  META.areaPos=META.areas.map((name,i)=>{const ts=T.filter(t=>t.area===i),w=ts.reduce((s,t)=>s+t.n[3],0);return {name,x:ts.reduce((s,t)=>s+t.cx*t.n[3],0)/w,y:ts.reduce((s,t)=>s+t.cy*t.n[3],0)/w};});
+  $('#areaSel').innerHTML='<option value="-1">All areas</option>'+META.areas.map((a,i)=>`<option value="${i}">${esc(a)}</option>`).join('');
+  const n=P.length,main=META.sample_main_2026;
+  $('#sub').innerHTML=`<b>${n.toLocaleString()} accepted papers</b> in 150 topics, compared with NeurIPS 2023–25. Coverage: ${main.toLocaleString()} of ${META.official_main_2026.toLocaleString()} main-track papers (${Math.round(main/META.official_main_2026*100)}%) plus ${(n-main).toLocaleString()} Evaluations & Datasets and Position papers.`;
+  $('#cov').innerHTML=`The paper list comes from the public papercopilot/paperlists mirror of the NeurIPS site, read on 11 December 2026. It holds ${main.toLocaleString()} of the ${META.official_main_2026.toLocaleString()} main-track papers the program chairs report (${Math.round(main/META.official_main_2026*100)}%), plus ${(n-main).toLocaleString()} Evaluations & Datasets and Position papers. The missing papers are scattered through the listing, not one block, so topic shares should be close, but every count here is a count within this sample. Earlier years are complete: ${META.n[2023].toLocaleString()} (2023), ${META.n[2024].toLocaleString()} (2024) and ${META.n[2025].toLocaleString()} (2025) accepted papers.`;
+  readColors();new ResizeObserver(resize).observe(stage);update();
+}).catch(e=>{$('#sub').textContent='The paper data did not load ('+e.message+'). Reload the page to try again.';});
+new MutationObserver(()=>{readColors();draw();legend();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readColors();draw();legend();});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>draw());
+</script>
+</body>
+</html>
